@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { withBase } from '../../lib/urls';
+
+const guides = (await getCollection('guides')).sort((a, b) =>
+  b.data.publishDate.localeCompare(a.data.publishDate)
+);
+---
+
+<BaseLayout
+  title="Pay Commission Guides, DA Rules & Tax Explainers"
+  description="Clear, verified guides on 8th Pay Commission fitment factors, DA reset math, HRA/TA city rules, UPS vs NPS, MACP fixation, and Tax Year 2026-27."
+  canonicalPath="/guides/"
+>
+  <section class="hero">
+    <h1>Pay Commission &amp; Service Rule Guides</h1>
+    <p class="hero-lead">
+      Practical, plain-language explainers (with Hindi summaries) backed by official Department of Expenditure circulars and verified December 2026 figures.
+    </p>
+  </section>
+
+  <AdSlot />
+
+  <div class="card-grid">
+    {guides.map((guide) => (
+      <a class="link-card" href={withBase(`/guides/${guide.id}/`)}>
+        <span class="link-card-tag">{guide.data.category} · {guide.data.readTime}</span>
+        <h2 style={{ fontSize: '1.08rem' }}>{guide.data.title}</h2>
+        {guide.data.hindiTitle && (
+          <p style={{ color: 'var(--primary)', fontWeight: 600 }}>{guide.data.hindiTitle}</p>
+        )}
+        <p>{guide.data.description}</p>
+      </a>
+    ))}
+  </div>
+</BaseLayout>

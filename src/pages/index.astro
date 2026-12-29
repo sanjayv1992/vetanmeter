@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SalaryCalculatorApp from '../components/SalaryCalculatorApp';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+import { CURRENT_RATES, SITE_CONFIG } from '../data/rates';
+import { withBase } from '../lib/urls';
+
+const faqs = [
+  {
+    q: 'What is the current DA rate for Central Government employees in December 2026?',
+    a: `The current official Dearness Allowance (DA) rate is ${CURRENT_RATES.daPercent}% of Basic Pay, effective from ${CURRENT_RATES.daEffectiveFrom} (${CURRENT_RATES.daOrderRef}).`,
+  },
+  {
+    q: 'Has the 8th Pay Commission fitment factor been finalized?',
+    a: `No. As of ${SITE_CONFIG.lastVerified}, no official fitment factor has been approved or notified. The 8th CPC was constituted on ${CURRENT_RATES.commissionConstituted} with its report expected around ${CURRENT_RATES.commissionReportDue}. All projections on VetanMeter are illustrative estimates.`,
+  },
+  {
+    q: 'Why does a 2.28 fitment factor NOT give a 128% jump in take-home salary?',
+    a: 'Under standard Pay Commission practice, your existing 63% DA is absorbed into the revised Basic Pay and DA resets to 0%. HRA slabs also normally reset from 30/20/10% back to 24/16/8%, and higher gross pay can push you into a higher income tax bracket. Our calculator separates Basic Pay jump from real Net In-Hand hike.',
+  },
+  {
+    q: 'Can State Government and PSU employees use VetanMeter?',
+    a: 'Yes! Select "Custom Basic Pay (State / PSU)" in the Pay Level dropdown, then adjust your State DA%, City Class, and pension/tax deductions manually.',
+  },
+  {
+    q: 'Is my salary data stored or uploaded anywhere?',
+    a: 'No. Every calculation runs locally inside your browser. Your profile is optionally saved only in your own browser localStorage for convenience.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `${SITE_CONFIG.brandName} — 7th & 8th Pay Commission Salary Calculator`,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+    description: 'Free bilingual Hindi & English salary calculator for Indian government employees with 8th CPC fitment factor projection, 63% DA, UPS/NPS, and TY 2026-27 tax.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="VetanMeter — 8th & 7th Pay Commission Salary Calculator (63% DA, 2026)"
+  description="Calculate your exact 7th CPC salary (63% DA, 30/20/10 HRA, UPS/NPS) and project your 8th Pay Commission salary hike by fitment factor (1.83x–3.83x). Free, private, Hindi & English."
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>7th CPC &amp; 8th Pay Commission Salary Calculator</h1>
+        <p class="hero-lead">
+          Check your exact current take-home salary at <strong>63% DA</strong> and instantly preview how much your pay could rise in the
+          <strong>8th Pay Commission</strong> across any fitment factor (1.50× to 4.00×) — in English or हिन्दी.
+        </p>
+        <div class="meta-strip">
+          <span><strong>DA:</strong> {CURRENT_RATES.daPercent}% (w.e.f. Jul 2026)</span>
+          <span><strong>HRA:</strong> 30% / 20% / 10%</span>
+          <span><strong>Pension:</strong> NPS (14%) &amp; UPS (18.5%)</span>
+          <span><strong>Tax:</strong> TY 2026-27</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot variant="banner" label="Header Responsive Ad Slot (728×90 / Mobile Banner)" />
+
+  <SalaryCalculatorApp client:load initialMode="both" />
+
+  <AffiliateCard offerId="govt-home-loan" />
+
+  <section class="section">
+    <div class="section-heading">
+      <h2>More Free Government Employee Tools</h2>
+      <p>Quickly estimate DA revisions, arrears lump-sums, pension hikes, pay matrix cells, and tax savings.</p>
+    </div>
+    <div class="card-grid">
+      <a class="link-card" href={withBase('/da-calculator/')}>
+        <span class="link-card-tag">DA Tool</span>
+        <h3>DA Hike Calculator (63% → 64%+)</h3>
+        <p>Estimate your extra monthly Dearness Allowance &amp; 6-month arrears with full 2016–2026 DA history.</p>
+      </a>
+      <a class="link-card" href={withBase('/arrears-calculator/')}>
+        <span class="link-card-tag">Lump Sum</span>
+        <h3>8th CPC Arrears Calculator</h3>
+        <p>Pick an effective date and expected payout month to compute gross arrears, NPS/UPS cut, and net credit.</p>
+      </a>
+      <a class="link-card" href={withBase('/pension-calculator/')}>
+        <span class="link-card-tag">Retirees</span>
+        <h3>UPS / OPS Pension Estimator</h3>
+        <p>See how fitment factors affect monthly basic pension, DR, and 60% family pension under UPS &amp; OPS.</p>
+      </a>
+      <a class="link-card" href={withBase('/pay-matrix/')}>
+        <span class="link-card-tag">Reference</span>
+        <h3>7th CPC Pay Matrix (Levels 1–18)</h3>
+        <p>Browse all 19 official civilian levels and preview every cell at any 8th CPC fitment factor.</p>
+      </a>
+      <a class="link-card" href={withBase('/tax-calculator/')}>
+        <span class="link-card-tag">Income Tax</span>
+        <h3>New vs Old Tax Regime (TY 2026-27)</h3>
+        <p>Compare ₹12.75L nil-tax New Regime against Old Regime exemptions before submitting Form 12BB.</p>
+      </a>
+      <a class="link-card" href={withBase('/guides/')}>
+        <span class="link-card-tag">Guides</span>
+        <h3>Pay Commission &amp; Rule Guides</h3>
+        <p>Clear, verified explainers on fitment math, X/Y/Z cities, UPS vs NPS, and DA reset formulas.</p>
+      </a>
+    </div>
+  </section>
+
+  <AdSlot variant="banner" label="Mid-Content Responsive Ad Slot" />
+
+  <section class="section" aria-labelledby="faq-heading">
+    <div class="section-heading">
+      <h2 id="faq-heading">Frequently Asked Questions (FAQs)</h2>
+    </div>
+    <div class="faq-list">
+      {faqs.map((faq) => (
+        <details class="faq-item">
+          <summary>{faq.q}</summary>
+          <div class="faq-body"><p>{faq.a}</p></div>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

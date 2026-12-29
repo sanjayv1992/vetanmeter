@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PensionCalculator from '../components/PensionCalculator';
+import AdSlot from '../components/AdSlot.astro';
+---
+
+<BaseLayout
+  title="8th CPC Pension Calculator — UPS, OPS & Family Pension Estimator"
+  description="Estimate revised monthly pension, Dearness Relief (DR), and 60% family pension under UPS, OPS, and 8th Pay Commission fitment factor scenarios (1.83x–3.83x)."
+  canonicalPath="/pension-calculator/"
+>
+  <section class="hero">
+    <h1>Pension &amp; UPS Revision Calculator (8th CPC)</h1>
+    <p class="hero-lead">
+      The Finance Ministry confirmed in December 2026 that pensioners are covered within the 8th CPC Terms of Reference (with no fitment factor approved yet). Test illustrative pension and family pension revisions below.
+    </p>
+  </section>
+  <AdSlot />
+  <PensionCalculator client:load />
+</BaseLayout>

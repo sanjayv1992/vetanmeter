@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TaxComparator from '../components/TaxComparator';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+---
+
+<BaseLayout
+  title="Income Tax Calculator TY 2026-27 — New vs Old Regime for Govt Staff"
+  description="Compare New Tax Regime (₹75,000 standard deduction, nil tax up to ₹12.75L salary with marginal relief) vs Old Tax Regime for Indian government employees under Income-tax Act, 2025."
+  canonicalPath="/tax-calculator/"
+>
+  <section class="hero">
+    <h1>Income Tax Comparator (Tax Year 2026-27)</h1>
+    <p class="hero-lead">
+      Find out whether the default <strong>New Tax Regime</strong> (₹12.75L nil-tax salary threshold + marginal relief) or <strong>Old Tax Regime</strong> saves you more before submitting your annual declaration.
+    </p>
+  </section>
+  <AdSlot />
+  <TaxComparator client:load />
+  <AffiliateCard offerId="govt-home-loan" />
+</BaseLayout>

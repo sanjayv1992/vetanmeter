@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SalaryCalculatorApp from '../components/SalaryCalculatorApp';
+import AdSlot from '../components/AdSlot.astro';
+import { CURRENT_RATES } from '../data/rates';
+---
+
+<BaseLayout
+  title="7th CPC Salary Calculator 2026 (63% DA, HRA, TA, NPS/UPS)"
+  description="Exact 7th Pay Commission monthly salary slip calculator for Central Government employees using December 2026 rates: 63% DA, 30/20/10% HRA, Higher TPTA TA, CGHS, NPS/UPS, and Tax Year 2026-27."
+  canonicalPath="/7th-cpc-salary-calculator/"
+>
+  <section class="hero">
+    <h1>7th CPC Salary Slip Calculator (2026)</h1>
+    <p class="hero-lead">
+      Compute your exact current gross and net in-hand monthly salary at <strong>{CURRENT_RATES.daPercent}% DA</strong>
+      ({CURRENT_RATES.daEffectiveFrom}), including HRA floors, Higher TPTA Transport Allowance, CGHS, CGEGIS, NPS/UPS, and TDS.
+    </p>
+  </section>
+  <AdSlot />
+  <SalaryCalculatorApp client:load initialMode="7th" />
+</BaseLayout>

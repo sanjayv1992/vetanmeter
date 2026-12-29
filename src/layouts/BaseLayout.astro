@@ -1,0 +1,328 @@
+---
+import '../styles/global.css';
+import { SITE_CONFIG } from '../data/rates';
+import { MONETIZATION_CONFIG } from '../data/monetization';
+import { withBase } from '../lib/urls';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { title, description, canonicalPath, jsonLd } = Astro.props;
+const currentPath = canonicalPath ?? Astro.url.pathname;
+const siteOrigin = Astro.site?.toString().replace(/\/+$/, '') ?? 'https://sanjayv1992.github.io';
+const canonicalUrl = new URL(withBase(currentPath === '/' ? '/' : currentPath), siteOrigin).toString();
+const fullTitle = title.includes(SITE_CONFIG.brandName) ? title : `${title} | ${SITE_CONFIG.brandName}`;
+
+const navItems = [
+  { href: '/', label: '8th & 7th Calc' },
+  { href: '/da-calculator/', label: 'DA Calc' },
+  { href: '/arrears-calculator/', label: 'Arrears' },
+  { href: '/pension-calculator/', label: 'Pension / UPS' },
+  { href: '/pay-matrix/', label: 'Pay Matrix' },
+  { href: '/tax-calculator/', label: 'Tax 2026-27' },
+  { href: '/guides/', label: 'Guides' },
+];
+
+const isCurrent = (href: string) => {
+  const full = withBase(href).replace(/\/+$/, '') || '/';
+  const actual = Astro.url.pathname.replace(/\/+$/, '') || '/';
+  if (href === '/') return actual === full;
+  return actual === full || actual.startsWith(`${full}/`);
+};
+
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        var s = localStorage.getItem('color-scheme');
+        if (s === 'light' || s === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = s;
+        }
+      } catch (e) {}
+    </script>
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <meta name="robots" content="index, follow" />
+
+    <!-- OpenGraph / WhatsApp Rich Link Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_CONFIG.brandName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & Noto Sans Devanagari -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    {MONETIZATION_CONFIG.adsenseClient && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${MONETIZATION_CONFIG.adsenseClient}`}
+        crossorigin="anonymous"
+      />
+    )}
+
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header" id="site-header">
+      <div class="header-inner" id="header-inner">
+        <a class="site-logo" href={withBase('/')}>
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="#173463" />
+            <path d="M16 44L25 28L34 36L48 18" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="48" cy="18" r="4.5" fill="#F59E0B" />
+          </svg>
+          <span>
+            {SITE_CONFIG.brandName}
+            <span class="logo-sub"> · {SITE_CONFIG.brandHindi}</span>
+          </span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu" popover="auto">
+            {navItems.map((item) => (
+              <li>
+                <a
+                  href={withBase(item.href)}
+                  aria-current={isCurrent(item.href) ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="lang-toggle"
+            aria-label="Toggle Hindi and English language"
+            title="Switch Language (EN / हिन्दी)"
+          >
+            <span data-lang-label>हिन्दी</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn theme-toggle"
+            id="theme-toggle"
+            aria-label="Switch color theme"
+          >
+            <span class="icon-to-dark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </span>
+            <span class="icon-to-light" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5" />
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="container">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <h3>{SITE_CONFIG.brandName} ({SITE_CONFIG.brandHindi})</h3>
+            <p>
+              Independent, free salary estimator for Indian Central &amp; State Government employees.
+              Calibrated to official 63% DA (w.e.f. 01 July 2026) and Tax Year 2026-27 rules.
+            </p>
+          </div>
+          <div class="footer-col">
+            <h3>Calculators</h3>
+            <ul>
+              <li><a href={withBase('/')}>8th &amp; 7th Pay Calculator</a></li>
+              <li><a href={withBase('/7th-cpc-salary-calculator/')}>7th CPC Salary Slip</a></li>
+              <li><a href={withBase('/8th-pay-commission-calculator/')}>8th CPC Fitment Tool</a></li>
+              <li><a href={withBase('/da-calculator/')}>DA Hike Calculator</a></li>
+              <li><a href={withBase('/arrears-calculator/')}>Arrears Calculator</a></li>
+              <li><a href={withBase('/pension-calculator/')}>UPS / Pension Estimator</a></li>
+              <li><a href={withBase('/pay-matrix/')}>Pay Matrix (Levels 1–18)</a></li>
+              <li><a href={withBase('/tax-calculator/')}>Income Tax 2026-27</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Guides &amp; Rules</h3>
+            <ul>
+              <li><a href={withBase('/guides/')}>All Pay Commission Guides</a></li>
+              <li><a href={withBase('/guides/8th-cpc-fitment-factor-explained/')}>Fitment Factor Explained</a></li>
+              <li><a href={withBase('/guides/da-rate-history-7th-cpc/')}>DA Rate History (2016–2026)</a></li>
+              <li><a href={withBase('/guides/ups-vs-nps-comparison-2026/')}>UPS vs NPS Comparison</a></li>
+              <li><a href={withBase('/guides/new-vs-old-tax-regime-2026-27/')}>Tax Regime Guide 2026-27</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3>Trust &amp; Policies</h3>
+            <ul>
+              <li><a href={withBase('/about/')}>About Us</a></li>
+              <li><a href={withBase('/contact/')}>Contact Us</a></li>
+              <li><a href={withBase('/privacy-policy/')}>Privacy Policy</a></li>
+              <li><a href={withBase('/disclaimer/')}>Disclaimer</a></li>
+              <li><a href={withBase('/terms/')}>Terms of Use</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>© {new Date().getFullYear()} {SITE_CONFIG.brandName}. Independent informational tool — NOT affiliated with Government of India.</p>
+          <p>Rates last verified: <strong>{SITE_CONFIG.lastVerified}</strong></p>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // 1) Responsive header measurement (popover narrow vs inline wide)
+      (function () {
+        var header = document.getElementById('site-header');
+        var inner = document.getElementById('header-inner');
+        var menu = document.getElementById('site-menu');
+        if (!header || !inner || !menu) return;
+
+        var lastWidth = 0;
+        function measure() {
+          var wasOpen = false;
+          try {
+            wasOpen = menu.matches(':popover-open');
+          } catch (e) {}
+
+          header.classList.add('is-measuring');
+          header.classList.add('is-wide');
+          menu.removeAttribute('popover');
+
+          var fits = inner.scrollWidth <= inner.clientWidth + 1;
+          if (!fits) {
+            header.classList.remove('is-wide');
+            menu.setAttribute('popover', 'auto');
+            if (wasOpen && typeof menu.showPopover === 'function') {
+              try { menu.showPopover(); } catch (e) {}
+            }
+          }
+          requestAnimationFrame(function () {
+            header.classList.remove('is-measuring');
+          });
+          lastWidth = header.getBoundingClientRect().width;
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+          var ro = new ResizeObserver(function () {
+            var w = header.getBoundingClientRect().width;
+            if (header.classList.contains('is-wide') || w > lastWidth) {
+              measure();
+            }
+          });
+          ro.observe(header);
+          ro.observe(menu);
+        }
+        window.addEventListener('load', measure);
+        measure();
+      })();
+
+      // 2) Two-state dark/light override reverting to system default when matching OS
+      (function () {
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        var btn = document.getElementById('theme-toggle');
+        if (!meta || !btn) return;
+
+        function systemScheme() {
+          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        function currentRendered() {
+          return meta.content === 'dark' || meta.content === 'light' ? meta.content : systemScheme();
+        }
+        btn.addEventListener('click', function () {
+          var target = currentRendered() === 'dark' ? 'light' : 'dark';
+          if (target === systemScheme()) {
+            try { localStorage.removeItem('color-scheme'); } catch (e) {}
+            meta.content = 'light dark';
+          } else {
+            try { localStorage.setItem('color-scheme', target); } catch (e) {}
+            meta.content = target;
+          }
+        });
+        window.addEventListener('storage', function (ev) {
+          if (ev.key === 'color-scheme') {
+            meta.content = ev.newValue === 'dark' || ev.newValue === 'light' ? ev.newValue : 'light dark';
+          }
+        });
+      })();
+
+      // 3) Global bilingual (EN / हिन्दी) preference synced via CustomEvent + localStorage
+      (function () {
+        var btn = document.getElementById('lang-toggle');
+        var label = document.querySelector('[data-lang-label]');
+        if (!btn || !label) return;
+
+        function getLang() {
+          try {
+            return localStorage.getItem('vm-lang') === 'hi' ? 'hi' : 'en';
+          } catch (e) {
+            return 'en';
+          }
+        }
+        function applyLang(lang) {
+          document.documentElement.lang = lang;
+          label.textContent = lang === 'hi' ? 'English' : 'हिन्दी';
+          window.dispatchEvent(new CustomEvent('vm:lang-change', { detail: lang }));
+        }
+        applyLang(getLang());
+        btn.addEventListener('click', function () {
+          var next = getLang() === 'hi' ? 'en' : 'hi';
+          try { localStorage.setItem('vm-lang', next); } catch (e) {}
+          applyLang(next);
+        });
+      })();
+    </script>
+  </body>
+</html>

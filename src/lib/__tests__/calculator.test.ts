@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_EIGHTH_OPTIONS,
+  DEFAULT_SALARY_INPUT,
+  calculate7thCpc,
+  calculate8thCpc,
+  calculateArrears,
+  calculateIncomeTax2026,
+  calculatePensionProjection,
+  formatINR,
+} from '../calculator';
+import { PAY_MATRIX_LEVELS } from '../../data/payMatrix';
+
+describe('7th CPC Pay Matrix integrity', () => {
+  it('contains all 19 civilian levels with verified entry and top pay', () => {
+    expect(PAY_MATRIX_LEVELS).toHaveLength(19);
+    const l1 = PAY_MATRIX_LEVELS.find((l) => l.id === '1')!;
+    const l7 = PAY_MATRIX_LEVELS.find((l) => l.id === '7')!;
+    const l13a = PAY_MATRIX_LEVELS.find((l) => l.id === '13A')!;
+    const l18 = PAY_MATRIX_LEVELS.find((l) => l.id === '18')!;
+
+    expect(l1.cells[0]).toBe(18000);
+    expect(l1.cells.at(-1)).toBe(56900);
+    expect(l1.cells).toHaveLength(40);
+
+    expect(l7.cells[0]).toBe(44900);
+    expect(l7.cells.at(-1)).toBe(142400);
+
+    expect(l13a.cells[0]).toBe(131100);
+    expect(l13a.cells.at(-1)).toBe(216600);
+    expect(l13a.cells).toHaveLength(18);
+
+    expect(l18.cells).toEqual([250000]);
+  });
+});
+
+describe('Golden worked example: Level 7 Cell 1, X city, 63% DA, NPS, 2.28x', () => {
+  it('matches exact 7th CPC & 8th CPC monthly breakdown', () => {
+    const res = calculate8thCpc(DEFAULT_SALARY_INPUT, DEFAULT_EIGHTH_OPTIONS);
+
+    // 7th CPC
+    expect(res.current.basicPay).toBe(44900);
+    expect(res.current.daAmount).toBe(28287);
+    expect(res.current.hraAmount).toBe(13470);
+    expect(res.current.taBase).toBe(3600);
+    expect(res.current.taAmount).toBe(5868);
+    expect(res.current.grossMonthly).toBe(92525);
+    expect(res.current.employeePensionContribution).toBe(7319);
+    expect(res.current.employerPensionContribution).toBe(10246);
+    expect(res.current.cghs).toBe(650);
+    expect(res.current.cgegis).toBe(60);
+    expect(res.current.monthlyTaxDeducted).toBe(0);
+    expect(res.current.netInHandMonthly).toBe(84496);
+
+    // 8th CPC (2.28x, DA reset 0%, HRA reset 24%, TA base unchanged)
+    expect(res.projected.basicPay).toBe(102400);
+    expect(res.projected.daAmount).toBe(0);
+    expect(res.projected.hraPercent).toBe(24);
+    expect(res.projected.hraAmount).toBe(24576);
+    expect(res.projected.taAmount).toBe(3600);
+    expect(res.projected.grossMonthly).toBe(130576);
+    expect(res.projected.employeePensionContribution).toBe(10240);
+    expect(res.projected.employerPensionContribution).toBe(14336);
+    expect(res.projected.monthlyTaxDeducted).toBe(8995);
+    expect(res.projected.netInHandMonthly).toBe(110631);
+    expect(res.grossDiff).toBe(38051);
+    expect(res.netDiffMonthly).toBe(26135);
+    expect(res.netDiffAnnual).toBe(26135 * 12);
+  });
+});
+
+describe('HRA, TA & UPS edge cases', () => {
+  it('enforces minimum HRA floor at Level 1 Cell 1 and 0% for Govt Quarters', () => {
+    const l1x = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 1, cityClass: 'X' });
+    const l1y = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 1, cityClass: 'Y' });
+    const l1z = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 1, cityClass: 'Z' });
+    const l1q = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 1, cityClass: 'quarters' });
+
+    expect(l1x.hraAmount).toBe(5400);
+    expect(l1y.hraAmount).toBe(3600);
+    expect(l1z.hraAmount).toBe(1800);
+    expect(l1q.hraAmount).toBe(0);
+  });
+
+  it('switches Level 1 TA slab at ₹24,200 threshold and doubles for PwD', () => {
+    const lowBasic = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 1, higherTptaCity: true });
+    const highBasic = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 11, higherTptaCity: true }); // ₹24,200
+    const pwdBasic = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, level: '1', cellIndex: 11, higherTptaCity: true, doubleTaPwd: true });
+
+    expect(lowBasic.taBase).toBe(1350);
+    expect(highBasic.basicPay).toBe(24200);
+    expect(highBasic.taBase).toBe(3600);
+    expect(pwdBasic.taBase).toBe(7200);
+  });
+
+  it('calculates UPS employer contribution at 18.5% vs NPS 14%', () => {
+    const ups = calculate7thCpc({ ...DEFAULT_SALARY_INPUT, pensionScheme: 'UPS' });
+    expect(ups.employeePensionContribution).toBe(7319);
+    expect(ups.employerPensionContribution).toBe(Math.round(73187 * 0.185)); // 13540
+  });
+});
+
+describe('Income Tax TY 2026-27 (New & Old Regime)', () => {
+  it('gives zero tax up to ₹12,75,000 gross salary in New Regime', () => {
+    expect(calculateIncomeTax2026(1275000, 'NEW').annualTax).toBe(0);
+  });
+
+  it('applies marginal relief immediately above ₹12,75,000 gross in New Regime', () => {
+    // Taxable = ₹12,10,000 -> excess = ₹10,000; raw slab tax = ₹61,500 -> capped at ₹10,000 + 4% cess = ₹10,400
+    const res = calculateIncomeTax2026(1285000, 'NEW');
+    expect(res.marginalRelief).toBeGreaterThan(0);
+    expect(res.taxAfterRelief).toBe(10000);
+    expect(res.annualTax).toBe(10400);
+  });
+
+  it('computes high-income New Regime (> ₹24L) accurately', () => {
+    // Taxable = 28,00,000: 0 + 20k + 40k + 60k + 80k + 100k + 120k = 4,20,000; +4% cess = 4,36,800
+    const res = calculateIncomeTax2026(2875000, 'NEW');
+    expect(res.slabTaxBeforeRebate).toBe(420000);
+    expect(res.annualTax).toBe(436800);
+  });
+
+  it('computes Old Regime rebate up to ₹5L taxable', () => {
+    expect(calculateIncomeTax2026(750000, 'OLD', 200000).annualTax).toBe(0);
+  });
+});
+
+describe('Arrears, Pension & INR formatting', () => {
+  it('computes arrears lump sum and net after pension share and tax', () => {
+    const res = calculateArrears(30000, 3000, 12, 10);
+    expect(res.grossArrears).toBe(360000);
+    expect(res.pensionContributionShare).toBe(36000);
+    expect(res.estimatedTaxableExtra).toBe(36000);
+    expect(res.netLumpSumEstimate).toBe(288000);
+  });
+
+  it('projects UPS/OPS pension revision correctly', () => {
+    const p = calculatePensionProjection(60000, 2.28, 63, 0, 'UPS');
+    expect(p.currentBasicPension).toBe(30000);
+    expect(p.currentTotalPension).toBe(48900);
+    expect(p.projectedBasicPension).toBe(68400); // roundToNearest100(60000*2.28=136800) / 2
+    expect(p.projectedTotalPension).toBe(68400);
+    expect(p.monthlyIncrease).toBe(19500);
+  });
+
+  it('formats Indian currency strings accurately', () => {
+    expect(formatINR(110631)).toBe('₹1,10,631');
+    expect(formatINR(26135, true)).toBe('+₹26,135');
+    expect(formatINR(-2268, true)).toBe('−₹2,268');
+  });
+});

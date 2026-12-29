@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArrearsCalculator from '../components/ArrearsCalculator';
+import AdSlot from '../components/AdSlot.astro';
+---
+
+<BaseLayout
+  title="8th Pay Commission Arrears Calculator — Lump Sum Estimator"
+  description="Estimate your 8th CPC salary arrears lump-sum payout based on effective date, implementation date, fitment factor, NPS/UPS 10% share, and approximate TDS."
+  canonicalPath="/arrears-calculator/"
+>
+  <section class="hero">
+    <h1>8th Pay Commission Arrears Calculator</h1>
+    <p class="hero-lead">
+      Whenever a Pay Commission is implemented retrospectively, employees receive arrears for the gap months. Select your expected effective and payout months to estimate gross and net lump-sum credit.
+    </p>
+  </section>
+  <AdSlot />
+  <ArrearsCalculator client:load />
+</BaseLayout>

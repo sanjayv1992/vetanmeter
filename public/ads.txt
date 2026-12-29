@@ -1,0 +1,4 @@
+# Google AdSense ads.txt for VetanMeter
+# After Google AdSense approves your custom domain, replace the line below
+# (remove the leading #) with your real Publisher ID from AdSense dashboard:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DaCalculator from '../components/DaCalculator';
+import AdSlot from '../components/AdSlot.astro';
+---
+
+<BaseLayout
+  title="DA Calculator 2026 (63% Official) & Jan 2027 Expected DA Hike"
+  description="Calculate Dearness Allowance (DA) at the official 63% rate (w.e.f. July 2026) and simulate upcoming 64%–68% DA hikes with full 7th CPC DA history from 2016 to 2026."
+  canonicalPath="/da-calculator/"
+>
+  <section class="hero">
+    <h1>Dearness Allowance (DA) Calculator &amp; Rate History</h1>
+    <p class="hero-lead">
+      Check your exact DA amount at the current official <strong>63% rate</strong> (approved Oct 2026, w.e.f. 1 July 2026) and estimate how an upcoming hike affects monthly pay and 6-month arrears.
+    </p>
+  </section>
+  <AdSlot />
+  <DaCalculator client:load />
+</BaseLayout>

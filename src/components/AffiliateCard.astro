@@ -1,0 +1,30 @@
+---
+import { AFFILIATE_OFFERS, MONETIZATION_CONFIG } from '../data/monetization';
+import { withBase } from '../lib/urls';
+
+interface Props {
+  offerId?: string;
+}
+
+const { offerId = 'govt-home-loan' } = Astro.props;
+const offer = AFFILIATE_OFFERS.find((o) => o.id === offerId) ?? AFFILIATE_OFFERS[0];
+const isExternal = offer.href.startsWith('http');
+---
+
+{MONETIZATION_CONFIG.enableAffiliateCards && (
+  <aside class="affiliate-card no-print" aria-label="Partner Recommendation">
+    <div class="affiliate-meta">
+      <span class="affiliate-tag">{offer.tagEn}</span>
+      <strong>{offer.titleEn}</strong>
+      <p>{offer.descEn}</p>
+    </div>
+    <a
+      class="btn btn-primary"
+      href={isExternal ? offer.href : withBase(offer.href)}
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'nofollow sponsored noopener noreferrer' : undefined}
+    >
+      {offer.ctaEn}
+    </a>
+  </aside>
+)}

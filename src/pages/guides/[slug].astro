@@ -1,0 +1,63 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import AffiliateCard from '../../components/AffiliateCard.astro';
+import { withBase } from '../../lib/urls';
+
+export async function getStaticPaths() {
+  const guides = await getCollection('guides');
+  return guides.map((guide) => ({
+    params: { slug: guide.id },
+    props: { guide },
+  }));
+}
+
+const { guide } = Astro.props;
+const { Content } = await render(guide);
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.data.title,
+  description: guide.data.description,
+  datePublished: guide.data.publishDate,
+  dateModified: guide.data.publishDate,
+  publisher: { '@type': 'Organization', name: 'VetanMeter' },
+};
+---
+
+<BaseLayout
+  title={guide.data.title}
+  description={guide.data.description}
+  canonicalPath={`/guides/${guide.id}/`}
+  jsonLd={articleSchema}
+>
+  <nav aria-label="Breadcrumb" style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', marginBlockEnd: '0.85rem' }}>
+    <a href={withBase('/')}>Home</a> / <a href={withBase('/guides/')}>Guides</a> / <span>{guide.data.category}</span>
+  </nav>
+
+  <article class="card" style={{ maxInlineSize: '820px' }}>
+    <header style={{ marginBlockEnd: '1.25rem', borderBlockEnd: '1px solid var(--border)', paddingBlockEnd: '1rem' }}>
+      <span class="link-card-tag">{guide.data.category} · {guide.data.readTime}</span>
+      <h1 style={{ marginBlockStart: '0.35rem', fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}>{guide.data.title}</h1>
+      {guide.data.hindiTitle && (
+        <p style={{ color: 'var(--ink-muted)', fontWeight: 600, marginBlockStart: '0.35rem' }}>{guide.data.hindiTitle}</p>
+      )}
+      <p class="field-hint" style={{ marginBlockStart: '0.45rem' }}>Updated: {guide.data.publishDate}</p>
+    </header>
+
+    <AdSlot />
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <div style={{ marginBlockStart: '1.75rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <a class="btn btn-primary" href={withBase('/')}>Try the Salary Calculator →</a>
+      <a class="btn" href={withBase('/guides/')}>← All Guides</a>
+    </div>
+  </article>
+
+  <AffiliateCard offerId="itr-filing" />
+</BaseLayout>

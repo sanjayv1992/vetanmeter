@@ -1,0 +1,30 @@
+---
+import { MONETIZATION_CONFIG } from '../data/monetization';
+
+interface Props {
+  slotId?: string;
+  variant?: 'banner' | 'rect';
+  label?: string;
+}
+
+const { slotId = '', variant = 'banner', label = 'Advertisement Slot (Activates after AdSense approval)' } = Astro.props;
+const client = MONETIZATION_CONFIG.adsenseClient;
+---
+
+{client ? (
+  <div class={`ad-slot ${variant === 'rect' ? 'is-rect' : ''}`} aria-label="Advertisement">
+    <ins
+      class="adsbygoogle"
+      style="display:block; width:100%"
+      data-ad-client={client}
+      data-ad-slot={slotId}
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    />
+    <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+) : import.meta.env.DEV ? (
+  <aside class={`ad-slot ${variant === 'rect' ? 'is-rect' : ''} no-print`} aria-label="Ad placeholder">
+    <span>{label}</span>
+  </aside>
+) : null}

@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PayMatrixTable from '../components/PayMatrixTable';
+import AdSlot from '../components/AdSlot.astro';
+---
+
+<BaseLayout
+  title="7th CPC Pay Matrix Table (Levels 1–18 + 13A) with 8th CPC Preview"
+  description="Complete verified 7th Pay Commission civilian pay matrix table (all 19 levels, Grade Pay 1800 to Cabinet Secretary) with live search and interactive 8th CPC fitment factor preview."
+  canonicalPath="/pay-matrix/"
+>
+  <section class="hero">
+    <h1>7th CPC Pay Matrix Table (Levels 1–18 &amp; 13A)</h1>
+    <p class="hero-lead">
+      Search all 19 official Central Government civilian pay levels, old 6th CPC Grade Pay equivalents, and toggle the 8th CPC preview to see every cell scaled by your chosen fitment factor.
+    </p>
+  </section>
+  <AdSlot />
+  <PayMatrixTable client:load />
+</BaseLayout>

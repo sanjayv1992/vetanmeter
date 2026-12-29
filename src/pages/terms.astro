@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/rates';
+---
+
+<BaseLayout
+  title="Terms of Use"
+  description="Terms and conditions for using VetanMeter calculators and educational guides."
+  canonicalPath="/terms/"
+>
+  <article class="card prose" style={{ maxInlineSize: '780px' }}>
+    <h1>Terms of Use</h1>
+    <p>By accessing and using <strong>{SITE_CONFIG.brandName}</strong>, you agree to these terms:</p>
+    <h2>1. Permitted Use</h2>
+    <p>
+      All calculators, tables, and guides are provided free of charge for personal, non-commercial informational use.
+      You may share calculator results via WhatsApp, email, or print for personal reference.
+    </p>
+    <h2>2. No Warranty</h2>
+    <p>
+      This website is provided "as is" without warranties of any kind regarding completeness, accuracy, or fitness for a particular financial or legal purpose.
+      {SITE_CONFIG.brandName} shall not be liable for any financial decisions or losses arising from reliance on estimates displayed on this site.
+    </p>
+    <h2>3. Intellectual Property</h2>
+    <p>
+      The software, layout, explanations, and original guide content belong to {SITE_CONFIG.brandName}. Public Pay Commission matrix figures and statutory rates remain public government data.
+    </p>
+    <p class="field-hint">Last updated: {SITE_CONFIG.lastVerified}</p>
+  </article>
+</BaseLayout>

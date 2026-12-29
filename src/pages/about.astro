@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/rates';
+---
+
+<BaseLayout
+  title="About VetanMeter"
+  description="Learn about VetanMeter, an independent, privacy-first salary and 8th Pay Commission estimator for Indian government employees."
+  canonicalPath="/about/"
+>
+  <article class="card prose" style={{ maxInlineSize: '780px' }}>
+    <h1>About {SITE_CONFIG.brandName} ({SITE_CONFIG.brandHindi})</h1>
+    <p>
+      <strong>{SITE_CONFIG.brandName}</strong> is an independent, free online calculator suite built to help Indian Central Government employees,
+      State Government employees, PSU staff, and pensioners quickly understand their current pay slip and estimate potential revisions under the
+      <strong>8th Central Pay Commission</strong>.
+    </p>
+    <h2>Why We Built VetanMeter</h2>
+    <p>
+      Most online pay calculators show oversimplified figures that ignore DA resets, HRA slab drops, CGHS/CGEGIS deductions, or Income Tax impact.
+      VetanMeter breaks down every single row transparently — in both <strong>English and हिन्दी</strong> — so servicemen can see their real net in-hand pay.
+    </p>
+    <h2>Our Accuracy &amp; Verification Standards</h2>
+    <ul>
+      <li><strong>Official Reference Rules:</strong> Calculations reference publicly issued Department of Expenditure (DoE) Office Memoranda for the 7th CPC Pay Matrix, DA (63% w.e.f. 01 July 2026), HRA, TA, CGHS, UPS, and Income-tax Act, 2025 slabs.</li>
+      <li><strong>Clear Labeling:</strong> Any projection where an official notification does not yet exist (such as the 8th CPC fitment factor) is prominently labeled as an illustrative estimate.</li>
+      <li><strong>Privacy First:</strong> All salary calculations execute strictly inside your browser. We never ask for logins, PAN numbers, employee IDs, or salary slips.</li>
+    </ul>
+    <p class="field-hint">Last updated: {SITE_CONFIG.lastVerified}</p>
+  </article>
+</BaseLayout>

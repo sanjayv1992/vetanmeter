@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/rates';
+---
+
+<BaseLayout
+  title="Disclaimer"
+  description="Important disclaimer clarifying that VetanMeter is an independent educational estimator and is not affiliated with the Government of India or any Pay Commission."
+  canonicalPath="/disclaimer/"
+>
+  <article class="card prose" style={{ maxInlineSize: '780px' }}>
+    <h1>Disclaimer</h1>
+    <p>
+      <strong>{SITE_CONFIG.brandName} ({SITE_CONFIG.brandHindi})</strong> is an <strong>independent, unofficial educational website</strong>.
+      It is <strong>NOT affiliated with, endorsed by, or operated by</strong> the Government of India, the Ministry of Finance, the Department of Expenditure,
+      any State Government, or the 8th Central Pay Commission.
+    </p>
+    <h2>Illustrative 8th Pay Commission Projections</h2>
+    <p>
+      As of {SITE_CONFIG.lastVerified}, no official fitment factor, revised pay matrix, or allowance reset formula has been notified for the 8th Central Pay Commission.
+      All 8th CPC projections, arrears estimates, and revised pension figures shown on this site are hypothetical scenarios intended solely for informational planning.
+    </p>
+    <h2>Not Financial, Tax, or Legal Advice</h2>
+    <p>
+      While we verify reference figures against public circulars (such as the 63% DA order effective 01 July 2026 and Tax Year 2026-27 slabs), actual monthly pay slips depend on department-specific allowances, recoveries, local taxes, and DDO interpretations.
+      Always verify final salary, arrears, pension, and income tax figures with your official Drawing &amp; Disbursing Officer (DDO), Pay &amp; Accounts Office (PAO), the official Income Tax portal, or a qualified Chartered Accountant.
+    </p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SalaryCalculatorApp from '../components/SalaryCalculatorApp';
+import AdSlot from '../components/AdSlot.astro';
+import AffiliateCard from '../components/AffiliateCard.astro';
+---
+
+<BaseLayout
+  title="8th Pay Commission Salary Calculator — Fitment Factor 1.83x to 3.83x"
+  description="Project your 8th Central Pay Commission basic pay, gross salary, and real net in-hand hike across fitment factors 1.83, 1.92, 2.08, 2.28, 2.57, 2.86, 3.00, and 3.83 with DA reset math."
+  canonicalPath="/8th-pay-commission-calculator/"
+>
+  <section class="hero">
+    <h1>8th Pay Commission Salary Hike Calculator</h1>
+    <p class="hero-lead">
+      Compare your real post-tax salary increase under different 8th CPC fitment factor scenarios — with toggles for
+      <strong>DA reset (0%) vs. separate DA</strong>, HRA reset (24/16/8%), and Transport Allowance scaling.
+    </p>
+  </section>
+  <AdSlot />
+  <SalaryCalculatorApp client:load initialMode="8th" />
+  <AffiliateCard offerId="itr-filing" />
+</BaseLayout>

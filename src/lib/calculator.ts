@@ -1,0 +1,533 @@
+import { getLevelSpec } from '../data/payMatrix';
+import { CURRENT_RATES, TAX_CONFIG_2026_27 } from '../data/rates';
+
+export type CityClass = 'X' | 'Y' | 'Z' | 'quarters';
+export type PensionScheme = 'NPS' | 'UPS' | 'OPS_GPF';
+export type TaxRegime = 'NEW' | 'OLD';
+export type HraProjectionMode = 'RESET_24_16_8' | 'KEEP_30_20_10' | 'CUSTOM';
+export type TaProjectionMode = 'KEEP_7TH_BASE' | 'SCALE_BY_FACTOR';
+
+export interface SalaryInput {
+  level: string;                  // '1'..'18', '13A', or 'custom'
+  cellIndex: number;              // 1-based cell index
+  customBasicPay?: number;
+  daPercent: number;              // default 63
+  cityClass: CityClass;
+  higherTptaCity: boolean;
+  doubleTaPwd: boolean;
+  taOptedOut?: boolean;
+  staffCarFixedTa?: boolean;      // Level 14+ optional fixed ₹15,750
+  pensionScheme: PensionScheme;
+  gpfPercent: number;             // used if OPS_GPF (min 6% typical)
+  includeCghs: boolean;
+  cgegisAmount: number;
+  profTaxMonthly: number;
+  otherAllowancesMonthly: number;
+  otherDeductionsMonthly: number;
+  taxRegime: TaxRegime;
+  oldRegimeDeductions: number;    // 80C/80D/HRA/Home Loan etc.
+  includeTaxInInHand: boolean;
+}
+
+export interface EighthCpcOptions {
+  fitmentFactor: number;          // 1.50 .. 4.00
+  roundBasicTo100: boolean;
+  projectedDaPercent: number;     // default 0 (standard CPC reset)
+  hraMode: HraProjectionMode;
+  customHraPercent?: number;
+  taMode: TaProjectionMode;
+}
+
+export interface TaxResult {
+  regime: TaxRegime;
+  annualGross: number;
+  standardDeduction: number;
+  otherDeductions: number;
+  taxableIncome: number;
+  slabTaxBeforeRebate: number;
+  rebate: number;
+  marginalRelief: number;
+  taxAfterRelief: number;
+  cess: number;
+  annualTax: number;
+  monthlyTds: number;
+  effectiveRatePct: number;
+}
+
+export interface SalaryBreakdown {
+  basicPay: number;
+  daPercent: number;
+  daAmount: number;
+  hraPercent: number;
+  hraAmount: number;
+  taBase: number;
+  taAmount: number;
+  otherAllowances: number;
+  grossMonthly: number;
+  grossAnnual: number;
+
+  employeePensionContribution: number;
+  employerPensionContribution: number;
+  cghs: number;
+  cgegis: number;
+  profTax: number;
+  otherDeductions: number;
+  tax: TaxResult;
+  monthlyTaxDeducted: number;
+  totalDeductions: number;
+  netInHandMonthly: number;
+  netInHandAnnual: number;
+  totalPackageMonthly: number; // gross + employer pension
+}
+
+export interface ComparisonResult {
+  current: SalaryBreakdown;
+  projected: SalaryBreakdown;
+  fitmentFactor: number;
+  basicDiff: number;
+  basicDiffPct: number;
+  grossDiff: number;
+  grossDiffPct: number;
+  netDiffMonthly: number;
+  netDiffAnnual: number;
+  netDiffPct: number;
+}
+
+export interface ArrearsResult {
+  months: number;
+  grossArrears: number;
+  pensionContributionShare: number;
+  estimatedTaxableExtra: number;
+  netLumpSumEstimate: number;
+}
+
+export interface PensionResult {
+  scheme: 'UPS' | 'OPS' | 'NPS';
+  currentBasicPension: number;
+  currentDrAmount: number;
+  currentTotalPension: number;
+  projectedBasicPension: number;
+  projectedDrAmount: number;
+  projectedTotalPension: number;
+  monthlyIncrease: number;
+  annualIncrease: number;
+  hikePct: number;
+  familyPensionCurrent: number;
+  familyPensionProjected: number;
+}
+
+export function formatINR(amount: number, showSign = false): string {
+  const rounded = Math.round(amount);
+  const abs = Math.abs(rounded);
+  const formatted = new Intl.NumberFormat('en-IN', {
+    maximumFractionDigits: 0,
+  }).format(abs);
+  if (rounded < 0) return `−₹${formatted}`;
+  if (showSign && rounded > 0) return `+₹${formatted}`;
+  return `₹${formatted}`;
+}
+
+export function formatPct(pct: number, showSign = false): string {
+  const abs = Math.abs(pct).toFixed(1);
+  if (pct < 0) return `−${abs}%`;
+  if (showSign && pct > 0) return `+${abs}%`;
+  return `${abs}%`;
+}
+
+export function roundToNearest100(amount: number): number {
+  return Math.round(amount / 100) * 100;
+}
+
+export function resolveBasicPay(input: SalaryInput): number {
+  if (input.level === 'custom' && input.customBasicPay && input.customBasicPay > 0) {
+    return Math.round(input.customBasicPay);
+  }
+  const spec = getLevelSpec(input.level);
+  const safeIndex = Math.max(0, Math.min(spec.cells.length - 1, input.cellIndex - 1));
+  return spec.cells[safeIndex];
+}
+
+export function resolveNumericLevel(level: string): number {
+  if (level === 'custom') return 7;
+  return getLevelSpec(level).numericLevel;
+}
+
+export function getHraPercentForDa(cityClass: CityClass, daPercent: number): number {
+  if (cityClass === 'quarters') return 0;
+  if (daPercent >= 50) return CURRENT_RATES.hraSlabsCurrent[cityClass];
+  if (daPercent >= 25) return CURRENT_RATES.hraSlabsMid[cityClass];
+  return CURRENT_RATES.hraSlabsBase[cityClass];
+}
+
+export function getBaseTaAmount(
+  numericLevel: number,
+  basicPay7th: number,
+  higherTptaCity: boolean,
+  doubleTaPwd: boolean,
+  staffCarFixedTa?: boolean,
+  taOptedOut?: boolean
+): { base: number; isFixed: boolean } {
+  if (taOptedOut) return { base: 0, isFixed: true };
+  if (numericLevel >= 14 && staffCarFixedTa) {
+    return { base: CURRENT_RATES.taBase.staffCarFixedL14Plus, isFixed: true };
+  }
+
+  let slab: { higher: number; other: number };
+  if (numericLevel >= 9) {
+    slab = CURRENT_RATES.taBase.level9Plus;
+  } else if (numericLevel >= 3) {
+    slab = CURRENT_RATES.taBase.level3To8;
+  } else if (basicPay7th >= 24200) {
+    slab = CURRENT_RATES.taBase.level1To2High;
+  } else {
+    slab = CURRENT_RATES.taBase.level1To2Low;
+  }
+
+  const base = (higherTptaCity ? slab.higher : slab.other) * (doubleTaPwd ? 2 : 1);
+  return { base, isFixed: false };
+}
+
+function computeSlabTax(taxableIncome: number, slabs: ReadonlyArray<{ upto: number; rate: number }>): number {
+  let prev = 0;
+  let tax = 0;
+  for (const slab of slabs) {
+    if (taxableIncome <= prev) break;
+    const chunk = Math.min(taxableIncome, slab.upto) - prev;
+    tax += chunk * slab.rate;
+    prev = slab.upto;
+  }
+  return tax;
+}
+
+export function calculateIncomeTax2026(
+  annualGross: number,
+  regime: TaxRegime,
+  oldRegimeDeductions = 0
+): TaxResult {
+  const cfg = regime === 'NEW' ? TAX_CONFIG_2026_27.newRegime : TAX_CONFIG_2026_27.oldRegime;
+  const standardDeduction = cfg.standardDeduction;
+  const appliedOtherDed = regime === 'OLD' ? Math.max(0, oldRegimeDeductions) : 0;
+  const taxableIncome = Math.max(0, annualGross - standardDeduction - appliedOtherDed);
+
+  const rawSlabTax = computeSlabTax(taxableIncome, cfg.slabs);
+  let rebate = 0;
+  let marginalRelief = 0;
+
+  if (taxableIncome <= cfg.rebateLimit) {
+    rebate = Math.min(rawSlabTax, cfg.maxRebate);
+  } else if (regime === 'NEW') {
+    // Marginal relief ensures tax never exceeds income earned above ₹12,00,000
+    const excessIncome = taxableIncome - cfg.rebateLimit;
+    if (rawSlabTax > excessIncome) {
+      marginalRelief = rawSlabTax - excessIncome;
+    }
+  }
+
+  const taxAfterRelief = Math.max(0, rawSlabTax - rebate - marginalRelief);
+  const cess = taxAfterRelief * (TAX_CONFIG_2026_27.cessPct / 100);
+  const annualTax = Math.round(taxAfterRelief + cess);
+  const monthlyTds = Math.round(annualTax / 12);
+  const effectiveRatePct = annualGross > 0 ? (annualTax / annualGross) * 100 : 0;
+
+  return {
+    regime,
+    annualGross: Math.round(annualGross),
+    standardDeduction,
+    otherDeductions: Math.round(appliedOtherDed),
+    taxableIncome: Math.round(taxableIncome),
+    slabTaxBeforeRebate: Math.round(rawSlabTax),
+    rebate: Math.round(rebate),
+    marginalRelief: Math.round(marginalRelief),
+    taxAfterRelief: Math.round(taxAfterRelief),
+    cess: Math.round(cess),
+    annualTax,
+    monthlyTds,
+    effectiveRatePct,
+  };
+}
+
+export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
+  const basicPay = resolveBasicPay(input);
+  const numericLevel = resolveNumericLevel(input.level);
+  const daPercent = Math.max(0, input.daPercent);
+  const daAmount = Math.round(basicPay * (daPercent / 100));
+
+  const hraPercent = getHraPercentForDa(input.cityClass, daPercent);
+  const rawHra = Math.round(basicPay * (hraPercent / 100));
+  const hraFloor = input.cityClass === 'quarters' ? 0 : CURRENT_RATES.hraMinFloorCurrent[input.cityClass];
+  const hraAmount = input.cityClass === 'quarters' ? 0 : Math.max(rawHra, hraFloor);
+
+  const taInfo = getBaseTaAmount(
+    numericLevel,
+    basicPay,
+    input.higherTptaCity,
+    input.doubleTaPwd,
+    input.staffCarFixedTa,
+    input.taOptedOut
+  );
+  const taAmount = taInfo.isFixed
+    ? taInfo.base
+    : Math.round(taInfo.base + taInfo.base * (daPercent / 100));
+
+  const otherAllowances = Math.max(0, Math.round(input.otherAllowancesMonthly));
+  const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
+  const grossAnnual = grossMonthly * 12;
+
+  const pensionBase = basicPay + daAmount;
+  let employeePensionContribution = 0;
+  let employerPensionContribution = 0;
+  if (input.pensionScheme === 'NPS') {
+    employeePensionContribution = Math.round(pensionBase * (CURRENT_RATES.npsEmployeePct / 100));
+    employerPensionContribution = Math.round(pensionBase * (CURRENT_RATES.npsEmployerPct / 100));
+  } else if (input.pensionScheme === 'UPS') {
+    employeePensionContribution = Math.round(pensionBase * (CURRENT_RATES.upsEmployeePct / 100));
+    employerPensionContribution = Math.round(pensionBase * (CURRENT_RATES.upsEmployerPct / 100));
+  } else {
+    employeePensionContribution = Math.round(basicPay * (Math.max(0, input.gpfPercent) / 100));
+    employerPensionContribution = 0;
+  }
+
+  const cghs = input.includeCghs ? CURRENT_RATES.cghsByLevel(numericLevel) : 0;
+  const cgegis = Math.max(0, Math.round(input.cgegisAmount));
+  const profTax = Math.max(0, Math.round(input.profTaxMonthly));
+  const otherDeductions = Math.max(0, Math.round(input.otherDeductionsMonthly));
+
+  // For Old Regime, employee 80C/NPS deduction is supplied by user in oldRegimeDeductions
+  const tax = calculateIncomeTax2026(grossAnnual, input.taxRegime, input.oldRegimeDeductions);
+  const monthlyTaxDeducted = input.includeTaxInInHand ? tax.monthlyTds : 0;
+
+  const totalDeductions =
+    employeePensionContribution + cghs + cgegis + profTax + otherDeductions + monthlyTaxDeducted;
+  const netInHandMonthly = grossMonthly - totalDeductions;
+
+  return {
+    basicPay,
+    daPercent,
+    daAmount,
+    hraPercent,
+    hraAmount,
+    taBase: taInfo.base,
+    taAmount,
+    otherAllowances,
+    grossMonthly,
+    grossAnnual,
+    employeePensionContribution,
+    employerPensionContribution,
+    cghs,
+    cgegis,
+    profTax,
+    otherDeductions,
+    tax,
+    monthlyTaxDeducted,
+    totalDeductions,
+    netInHandMonthly,
+    netInHandAnnual: netInHandMonthly * 12,
+    totalPackageMonthly: grossMonthly + employerPensionContribution,
+  };
+}
+
+export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): ComparisonResult {
+  const current = calculate7thCpc(input);
+  const numericLevel = resolveNumericLevel(input.level);
+  const factor = Math.max(1.0, Math.min(5.0, opts.fitmentFactor));
+
+  const rawProjectedBasic = current.basicPay * factor;
+  const basicPay = opts.roundBasicTo100 ? roundToNearest100(rawProjectedBasic) : Math.round(rawProjectedBasic);
+
+  const daPercent = Math.max(0, opts.projectedDaPercent);
+  const daAmount = Math.round(basicPay * (daPercent / 100));
+
+  let hraPercent = 0;
+  if (input.cityClass === 'quarters') {
+    hraPercent = 0;
+  } else if (opts.hraMode === 'RESET_24_16_8') {
+    hraPercent = getHraPercentForDa(input.cityClass, daPercent);
+  } else if (opts.hraMode === 'KEEP_30_20_10') {
+    hraPercent = CURRENT_RATES.hraSlabsCurrent[input.cityClass];
+  } else {
+    hraPercent = Math.max(0, Math.min(60, opts.customHraPercent ?? CURRENT_RATES.hraSlabsBase[input.cityClass]));
+  }
+  const hraAmount = input.cityClass === 'quarters' ? 0 : Math.round(basicPay * (hraPercent / 100));
+
+  const currentTaInfo = getBaseTaAmount(
+    numericLevel,
+    current.basicPay,
+    input.higherTptaCity,
+    input.doubleTaPwd,
+    input.staffCarFixedTa,
+    input.taOptedOut
+  );
+  const taBase = currentTaInfo.isFixed
+    ? currentTaInfo.base
+    : opts.taMode === 'SCALE_BY_FACTOR'
+      ? Math.round((currentTaInfo.base * factor) / 10) * 10
+      : currentTaInfo.base;
+  const taAmount = currentTaInfo.isFixed
+    ? taBase
+    : Math.round(taBase + taBase * (daPercent / 100));
+
+  const otherAllowances = current.otherAllowances;
+  const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
+  const grossAnnual = grossMonthly * 12;
+
+  const pensionBase = basicPay + daAmount;
+  let employeePensionContribution = 0;
+  let employerPensionContribution = 0;
+  if (input.pensionScheme === 'NPS') {
+    employeePensionContribution = Math.round(pensionBase * (CURRENT_RATES.npsEmployeePct / 100));
+    employerPensionContribution = Math.round(pensionBase * (CURRENT_RATES.npsEmployerPct / 100));
+  } else if (input.pensionScheme === 'UPS') {
+    employeePensionContribution = Math.round(pensionBase * (CURRENT_RATES.upsEmployeePct / 100));
+    employerPensionContribution = Math.round(pensionBase * (CURRENT_RATES.upsEmployerPct / 100));
+  } else {
+    employeePensionContribution = Math.round(basicPay * (Math.max(0, input.gpfPercent) / 100));
+    employerPensionContribution = 0;
+  }
+
+  const cghs = current.cghs;
+  const cgegis = current.cgegis;
+  const profTax = current.profTax;
+  const otherDeductions = current.otherDeductions;
+
+  const tax = calculateIncomeTax2026(grossAnnual, input.taxRegime, input.oldRegimeDeductions);
+  const monthlyTaxDeducted = input.includeTaxInInHand ? tax.monthlyTds : 0;
+
+  const totalDeductions =
+    employeePensionContribution + cghs + cgegis + profTax + otherDeductions + monthlyTaxDeducted;
+  const netInHandMonthly = grossMonthly - totalDeductions;
+
+  const projected: SalaryBreakdown = {
+    basicPay,
+    daPercent,
+    daAmount,
+    hraPercent,
+    hraAmount,
+    taBase,
+    taAmount,
+    otherAllowances,
+    grossMonthly,
+    grossAnnual,
+    employeePensionContribution,
+    employerPensionContribution,
+    cghs,
+    cgegis,
+    profTax,
+    otherDeductions,
+    tax,
+    monthlyTaxDeducted,
+    totalDeductions,
+    netInHandMonthly,
+    netInHandAnnual: netInHandMonthly * 12,
+    totalPackageMonthly: grossMonthly + employerPensionContribution,
+  };
+
+  const basicDiff = projected.basicPay - current.basicPay;
+  const grossDiff = projected.grossMonthly - current.grossMonthly;
+  const netDiffMonthly = projected.netInHandMonthly - current.netInHandMonthly;
+
+  return {
+    current,
+    projected,
+    fitmentFactor: factor,
+    basicDiff,
+    basicDiffPct: current.basicPay > 0 ? (basicDiff / current.basicPay) * 100 : 0,
+    grossDiff,
+    grossDiffPct: current.grossMonthly > 0 ? (grossDiff / current.grossMonthly) * 100 : 0,
+    netDiffMonthly,
+    netDiffAnnual: netDiffMonthly * 12,
+    netDiffPct: current.netInHandMonthly > 0 ? (netDiffMonthly / current.netInHandMonthly) * 100 : 0,
+  };
+}
+
+export function calculateArrears(
+  monthlyGrossDiff: number,
+  monthlyPensionDiff: number,
+  months: number,
+  approxTaxBracketPct = 0
+): ArrearsResult {
+  const safeMonths = Math.max(0, Math.round(months));
+  const safeGross = Math.max(0, monthlyGrossDiff);
+  const safePension = Math.max(0, monthlyPensionDiff);
+
+  const grossArrears = Math.round(safeGross * safeMonths);
+  const pensionContributionShare = Math.round(safePension * safeMonths);
+  const estimatedTaxableExtra = Math.round(grossArrears * (Math.max(0, approxTaxBracketPct) / 100));
+  const netLumpSumEstimate = Math.max(0, grossArrears - pensionContributionShare - estimatedTaxableExtra);
+
+  return {
+    months: safeMonths,
+    grossArrears,
+    pensionContributionShare,
+    estimatedTaxableExtra,
+    netLumpSumEstimate,
+  };
+}
+
+export function calculatePensionProjection(
+  lastBasicPay7th: number,
+  fitmentFactor: number,
+  currentDrPct = CURRENT_RATES.daPercent,
+  projectedDrPct = 0,
+  scheme: 'UPS' | 'OPS' | 'NPS' = 'UPS'
+): PensionResult {
+  const minFloor = CURRENT_RATES.upsMinPension;
+  const currentBasicPension = Math.max(minFloor, Math.round(lastBasicPay7th * 0.5));
+  const currentDrAmount = Math.round(currentBasicPension * (currentDrPct / 100));
+  const currentTotalPension = currentBasicPension + currentDrAmount;
+
+  const revisedBasic = roundToNearest100(lastBasicPay7th * fitmentFactor);
+  const projectedBasicPension = Math.max(
+    Math.round(minFloor * (scheme === 'UPS' ? 1 : 1)),
+    Math.round(revisedBasic * 0.5)
+  );
+  const projectedDrAmount = Math.round(projectedBasicPension * (projectedDrPct / 100));
+  const projectedTotalPension = projectedBasicPension + projectedDrAmount;
+
+  const monthlyIncrease = projectedTotalPension - currentTotalPension;
+  const familyPct = scheme === 'UPS' ? 0.6 : 0.6; // UPS guarantees 60% family pension (+DR)
+
+  return {
+    scheme,
+    currentBasicPension,
+    currentDrAmount,
+    currentTotalPension,
+    projectedBasicPension,
+    projectedDrAmount,
+    projectedTotalPension,
+    monthlyIncrease,
+    annualIncrease: monthlyIncrease * 12,
+    hikePct: currentTotalPension > 0 ? (monthlyIncrease / currentTotalPension) * 100 : 0,
+    familyPensionCurrent: Math.round(currentTotalPension * familyPct),
+    familyPensionProjected: Math.round(projectedTotalPension * familyPct),
+  };
+}
+
+export const DEFAULT_SALARY_INPUT: SalaryInput = {
+  level: '7',
+  cellIndex: 1,
+  daPercent: CURRENT_RATES.daPercent,
+  cityClass: 'X',
+  higherTptaCity: true,
+  doubleTaPwd: false,
+  taOptedOut: false,
+  staffCarFixedTa: false,
+  pensionScheme: 'NPS',
+  gpfPercent: 10,
+  includeCghs: true,
+  cgegisAmount: 60,
+  profTaxMonthly: 0,
+  otherAllowancesMonthly: 0,
+  otherDeductionsMonthly: 0,
+  taxRegime: 'NEW',
+  oldRegimeDeductions: 250000,
+  includeTaxInInHand: true,
+};
+
+export const DEFAULT_EIGHTH_OPTIONS: EighthCpcOptions = {
+  fitmentFactor: 2.28,
+  roundBasicTo100: true,
+  projectedDaPercent: 0,
+  hraMode: 'RESET_24_16_8',
+  customHraPercent: 24,
+  taMode: 'KEEP_7TH_BASE',
+};

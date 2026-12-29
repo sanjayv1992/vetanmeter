@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../data/rates';
+---
+
+<BaseLayout
+  title="Contact Us"
+  description="Contact the VetanMeter team to report formula corrections, suggest state pay-scale presets, or ask business inquiries."
+  canonicalPath="/contact/"
+>
+  <article class="card prose" style={{ maxInlineSize: '780px' }}>
+    <h1>Contact Us</h1>
+    <p>
+      Found a discrepancy in a Pay Matrix cell, DA circular, or tax slab? Have a suggestion for a State Government pay-scale preset or advertising inquiry?
+      We welcome feedback from employees and readers.
+    </p>
+    <h2>How to Reach Us</h2>
+    <ul>
+      <li><strong>Email:</strong> <code>{SITE_CONFIG.contactEmail}</code> <em>(Site owner: replace this placeholder with your active Gmail/domain address before submitting for AdSense.)</em></li>
+      <li><strong>Typical Response Time:</strong> 2–4 business days.</li>
+    </ul>
+    <h2>Please Do Not Share Sensitive Data</h2>
+    <p>
+      For your safety, never send your PAN, Aadhaar, bank details, HRMS password, or full scanned pay slips via email. Just mention your Pay Level, Cell, and City Class when asking a calculation question.
+    </p>
+  </article>
+</BaseLayout>
