@@ -5,7 +5,7 @@ export const SITE_CONFIG = {
   taglineHi: '7वाँ और 8वाँ वेतन आयोग सैलरी कैलकुलेटर',
   lastVerified: '29 December 2026',
   lastVerifiedHi: '29 दिसंबर 2026',
-  contactEmail: 'hello@vetanmeter.example', // Replace with your real email before AdSense review
+  contactEmail: 'sanjayverma828828@gmail.com',
 };
 
 export const CURRENT_RATES = {
