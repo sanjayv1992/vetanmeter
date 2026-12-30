@@ -1,10 +1,10 @@
 import { getLevelSpec } from '../data/payMatrix';
 import { CURRENT_RATES, TAX_CONFIG_2026_27 } from '../data/rates';
 
-export type CityClass = 'X' | 'Y' | 'Z' | 'quarters';
+export type CityClass = 'X' | 'Y' | 'Z' | 'quarters' | 'custom_percent' | 'custom_amount';
 export type PensionScheme = 'NPS' | 'UPS' | 'OPS_GPF';
 export type TaxRegime = 'NEW' | 'OLD';
-export type HraProjectionMode = 'RESET_24_16_8' | 'KEEP_30_20_10' | 'CUSTOM';
+export type HraProjectionMode = 'RESET_24_16_8' | 'KEEP_30_20_10' | 'KEEP_CURRENT_AMOUNT' | 'CUSTOM';
 export type TaProjectionMode = 'KEEP_7TH_BASE' | 'SCALE_BY_FACTOR';
 
 export interface SalaryInput {
@@ -13,6 +13,8 @@ export interface SalaryInput {
   customBasicPay?: number;
   daPercent: number;              // default 63
   cityClass: CityClass;
+  customHraPercent?: number;      // used when cityClass === 'custom_percent'
+  customHraAmount?: number;       // used when cityClass === 'custom_amount'
   higherTptaCity: boolean;
   doubleTaPwd: boolean;
   taOptedOut?: boolean;
@@ -36,6 +38,7 @@ export interface EighthCpcOptions {
   hraMode: HraProjectionMode;
   customHraPercent?: number;
   taMode: TaProjectionMode;
+  scaleOtherAllowances?: boolean; // default false (fixed allowances stay unchanged)
 }
 
 export interface TaxResult {
@@ -153,7 +156,7 @@ export function resolveNumericLevel(level: string): number {
 }
 
 export function getHraPercentForDa(cityClass: CityClass, daPercent: number): number {
-  if (cityClass === 'quarters') return 0;
+  if (cityClass === 'quarters' || cityClass === 'custom_percent' || cityClass === 'custom_amount') return 0;
   if (daPercent >= 50) return CURRENT_RATES.hraSlabsCurrent[cityClass];
   if (daPercent >= 25) return CURRENT_RATES.hraSlabsMid[cityClass];
   return CURRENT_RATES.hraSlabsBase[cityClass];
@@ -252,10 +255,23 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
   const daPercent = Math.max(0, input.daPercent);
   const daAmount = Math.round(basicPay * (daPercent / 100));
 
-  const hraPercent = getHraPercentForDa(input.cityClass, daPercent);
-  const rawHra = Math.round(basicPay * (hraPercent / 100));
-  const hraFloor = input.cityClass === 'quarters' ? 0 : CURRENT_RATES.hraMinFloorCurrent[input.cityClass];
-  const hraAmount = input.cityClass === 'quarters' ? 0 : Math.max(rawHra, hraFloor);
+  let hraPercent = 0;
+  let hraAmount = 0;
+  if (input.cityClass === 'quarters') {
+    hraPercent = 0;
+    hraAmount = 0;
+  } else if (input.cityClass === 'custom_percent') {
+    hraPercent = Math.max(0, Math.min(100, input.customHraPercent ?? 0));
+    hraAmount = Math.round(basicPay * (hraPercent / 100));
+  } else if (input.cityClass === 'custom_amount') {
+    hraAmount = Math.max(0, Math.round(input.customHraAmount ?? 0));
+    hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+  } else {
+    hraPercent = getHraPercentForDa(input.cityClass, daPercent);
+    const rawHra = Math.round(basicPay * (hraPercent / 100));
+    const hraFloor = CURRENT_RATES.hraMinFloorCurrent[input.cityClass];
+    hraAmount = Math.max(rawHra, hraFloor);
+  }
 
   const taInfo = getBaseTaAmount(
     numericLevel,
@@ -338,16 +354,29 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
   const daAmount = Math.round(basicPay * (daPercent / 100));
 
   let hraPercent = 0;
+  let hraAmount = 0;
   if (input.cityClass === 'quarters') {
     hraPercent = 0;
+    hraAmount = 0;
+  } else if (opts.hraMode === 'KEEP_CURRENT_AMOUNT') {
+    hraAmount = current.hraAmount;
+    hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+  } else if (opts.hraMode === 'CUSTOM') {
+    hraPercent = Math.max(0, Math.min(100, opts.customHraPercent ?? input.customHraPercent ?? 24));
+    hraAmount = Math.round(basicPay * (hraPercent / 100));
+  } else if (input.cityClass === 'custom_amount') {
+    hraAmount = current.hraAmount;
+    hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+  } else if (input.cityClass === 'custom_percent') {
+    hraPercent = Math.max(0, Math.min(100, input.customHraPercent ?? 0));
+    hraAmount = Math.round(basicPay * (hraPercent / 100));
   } else if (opts.hraMode === 'RESET_24_16_8') {
     hraPercent = getHraPercentForDa(input.cityClass, daPercent);
-  } else if (opts.hraMode === 'KEEP_30_20_10') {
-    hraPercent = CURRENT_RATES.hraSlabsCurrent[input.cityClass];
+    hraAmount = Math.round(basicPay * (hraPercent / 100));
   } else {
-    hraPercent = Math.max(0, Math.min(60, opts.customHraPercent ?? CURRENT_RATES.hraSlabsBase[input.cityClass]));
+    hraPercent = CURRENT_RATES.hraSlabsCurrent[input.cityClass];
+    hraAmount = Math.round(basicPay * (hraPercent / 100));
   }
-  const hraAmount = input.cityClass === 'quarters' ? 0 : Math.round(basicPay * (hraPercent / 100));
 
   const currentTaInfo = getBaseTaAmount(
     numericLevel,
@@ -366,7 +395,9 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     ? taBase
     : Math.round(taBase + taBase * (daPercent / 100));
 
-  const otherAllowances = current.otherAllowances;
+  const otherAllowances = opts.scaleOtherAllowances
+    ? Math.round(current.otherAllowances * factor)
+    : current.otherAllowances;
   const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
   const grossAnnual = grossMonthly * 12;
 
@@ -507,6 +538,8 @@ export const DEFAULT_SALARY_INPUT: SalaryInput = {
   cellIndex: 1,
   daPercent: CURRENT_RATES.daPercent,
   cityClass: 'X',
+  customHraPercent: 24,
+  customHraAmount: 10000,
   higherTptaCity: true,
   doubleTaPwd: false,
   taOptedOut: false,
@@ -530,4 +563,5 @@ export const DEFAULT_EIGHTH_OPTIONS: EighthCpcOptions = {
   hraMode: 'RESET_24_16_8',
   customHraPercent: 24,
   taMode: 'KEEP_7TH_BASE',
+  scaleOtherAllowances: false,
 };

@@ -12,6 +12,10 @@ export interface Copy {
   cityY: string;
   cityZ: string;
   cityQuarters: string;
+  cityCustomPct: string;
+  cityCustomAmt: string;
+  customHraPctLabel: string;
+  customHraAmtLabel: string;
   higherTpta: string;
   pensionScheme: string;
   daCurrent: string;
@@ -23,6 +27,8 @@ export interface Copy {
   cgegisLabel: string;
   profTaxLabel: string;
   otherAllowances: string;
+  otherAllowancesHint: string;
+  scaleOtherAllowances: string;
   otherDeductions: string;
   gpfPercent: string;
   taxRegime: string;
@@ -39,6 +45,7 @@ export interface Copy {
   hraProjection: string;
   hraReset24168: string;
   hraKeep302010: string;
+  hraKeepCurrentAmt: string;
   hraCustom: string;
   taProjection: string;
   taKeep7th: string;
@@ -94,6 +101,10 @@ export const COPY: Record<Lang, Copy> = {
     cityY: 'Y Class — Tier-2 (20%)',
     cityZ: 'Z Class — Other (10%)',
     cityQuarters: 'Govt Quarters (0%)',
+    cityCustomPct: 'Custom HRA (%) — Enter yourself',
+    cityCustomAmt: 'Custom HRA (₹) — Fixed amount',
+    customHraPctLabel: 'Enter Your HRA (%)',
+    customHraAmtLabel: 'Enter Your HRA Amount (₹/month)',
     higherTpta: 'Higher TPTA City (19 major cities)',
     pensionScheme: 'Pension Scheme',
     daCurrent: 'Current DA (%)',
@@ -105,6 +116,8 @@ export const COPY: Record<Lang, Copy> = {
     cgegisLabel: 'CGEGIS (₹/month)',
     profTaxLabel: 'Professional Tax (₹/month)',
     otherAllowances: 'Other Allowances (₹/month)',
+    otherAllowancesHint: 'e.g. Dress, Medical, Special, Uniform, Risk, Hill or Deputation allowance',
+    scaleOtherAllowances: 'Also scale Other Allowances by 8th CPC factor',
     otherDeductions: 'Other Deductions / Licence Fee (₹)',
     gpfPercent: 'GPF Contribution (% of Basic)',
     taxRegime: 'Income Tax Regime (TY 2026-27)',
@@ -121,6 +134,7 @@ export const COPY: Record<Lang, Copy> = {
     hraProjection: '8th CPC HRA Slabs',
     hraReset24168: 'Reset 24 / 16 / 8% (Standard)',
     hraKeep302010: 'Keep 30 / 20 / 10%',
+    hraKeepCurrentAmt: 'Keep same HRA (₹)',
     hraCustom: 'Custom %',
     taProjection: 'Transport Allowance (TA)',
     taKeep7th: 'Keep 7th CPC base',
@@ -174,6 +188,10 @@ export const COPY: Record<Lang, Copy> = {
     cityY: 'Y श्रेणी — बड़े शहर (20%)',
     cityZ: 'Z श्रेणी — अन्य (10%)',
     cityQuarters: 'सरकारी क्वार्टर (0%)',
+    cityCustomPct: 'कस्टम HRA (%) — खुद लिखें',
+    cityCustomAmt: 'कस्टम HRA (₹) — सीधी राशि लिखें',
+    customHraPctLabel: 'अपना HRA (%) लिखें',
+    customHraAmtLabel: 'अपना HRA (₹/माह) लिखें',
     higherTpta: 'हायर TPTA शहर (19 प्रमुख शहर)',
     pensionScheme: 'पेंशन योजना',
     daCurrent: 'वर्तमान DA (%)',
@@ -184,7 +202,9 @@ export const COPY: Record<Lang, Copy> = {
     includeCghs: 'CGHS कटौती जोड़ें',
     cgegisLabel: 'CGEGIS बीमा (₹/माह)',
     profTaxLabel: 'प्रोफेशनल टैक्स (₹/माह)',
-    otherAllowances: 'अन्य भत्ते (₹/माह)',
+    otherAllowances: 'अन्य भत्ते / Other Allowances (₹/माह)',
+    otherAllowancesHint: 'जैसे: ड्रेस, मेडिकल, स्पेशल, यूनिफॉर्म, रिस्क, हिल या डेपुटेशन भत्ता',
+    scaleOtherAllowances: 'अन्य भत्ते भी 8th CPC फैक्टर से बढ़ाएँ',
     otherDeductions: 'अन्य कटौतियाँ / लाइसेंस शुल्क (₹)',
     gpfPercent: 'GPF योगदान (मूल वेतन का %)',
     taxRegime: 'इनकम टैक्स रिजीम (TY 2026-27)',
@@ -201,6 +221,7 @@ export const COPY: Record<Lang, Copy> = {
     hraProjection: '8th CPC HRA दरें',
     hraReset24168: '24 / 16 / 8% रीसेट (मानक)',
     hraKeep302010: '30 / 20 / 10% रखें',
+    hraKeepCurrentAmt: 'समान HRA राशि (₹) रखें',
     hraCustom: 'कस्टम %',
     taProjection: 'परिवहन भत्ता (TA)',
     taKeep7th: '7th CPC बेस रखें',

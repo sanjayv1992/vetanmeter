@@ -149,3 +149,47 @@ describe('Arrears, Pension & INR formatting', () => {
     expect(formatINR(-2268, true)).toBe('−₹2,268');
   });
 });
+
+describe('Manual HRA & Other Allowances', () => {
+  it('supports custom HRA percentage on both 7th and 8th CPC', () => {
+    const res = calculate8thCpc(
+      { ...DEFAULT_SALARY_INPUT, cityClass: 'custom_percent', customHraPercent: 16 },
+      DEFAULT_EIGHTH_OPTIONS
+    );
+    expect(res.current.hraPercent).toBe(16);
+    expect(res.current.hraAmount).toBe(Math.round(44900 * 0.16)); // 7184
+    expect(res.projected.hraPercent).toBe(16);
+    expect(res.projected.hraAmount).toBe(Math.round(102400 * 0.16)); // 16384
+  });
+
+  it('supports fixed custom HRA rupee amount', () => {
+    const res = calculate8thCpc(
+      { ...DEFAULT_SALARY_INPUT, cityClass: 'custom_amount', customHraAmount: 9500 },
+      DEFAULT_EIGHTH_OPTIONS
+    );
+    expect(res.current.hraAmount).toBe(9500);
+    expect(res.projected.hraAmount).toBe(9500);
+
+    const overridden = calculate8thCpc(
+      { ...DEFAULT_SALARY_INPUT, cityClass: 'custom_amount', customHraAmount: 9500 },
+      { ...DEFAULT_EIGHTH_OPTIONS, hraMode: 'CUSTOM', customHraPercent: 20 }
+    );
+    expect(overridden.projected.hraAmount).toBe(Math.round(102400 * 0.2)); // 20480
+  });
+
+  it('adds Other Allowances to gross and optionally scales in 8th CPC', () => {
+    const fixed = calculate8thCpc(
+      { ...DEFAULT_SALARY_INPUT, otherAllowancesMonthly: 3500 },
+      { ...DEFAULT_EIGHTH_OPTIONS, scaleOtherAllowances: false }
+    );
+    expect(fixed.current.otherAllowances).toBe(3500);
+    expect(fixed.current.grossMonthly).toBe(92525 + 3500);
+    expect(fixed.projected.otherAllowances).toBe(3500);
+
+    const scaled = calculate8thCpc(
+      { ...DEFAULT_SALARY_INPUT, otherAllowancesMonthly: 3500 },
+      { ...DEFAULT_EIGHTH_OPTIONS, scaleOtherAllowances: true }
+    );
+    expect(scaled.projected.otherAllowances).toBe(Math.round(3500 * 2.28)); // 7980
+  });
+});

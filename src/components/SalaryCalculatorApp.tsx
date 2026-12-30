@@ -135,10 +135,18 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
 
   const buildShareText = () => {
     const lvlLabel = input.level === 'custom' ? `Basic ₹${result.current.basicPay}` : `Level ${input.level}`;
+    const cityLabel =
+      input.cityClass === 'custom_percent'
+        ? `HRA ${result.current.hraPercent}%`
+        : input.cityClass === 'custom_amount'
+          ? `HRA ${formatINR(result.current.hraAmount)}`
+          : input.cityClass === 'quarters'
+            ? 'Quarters'
+            : input.cityClass;
     if (lang === 'hi') {
       return (
         `VetanMeter — 8th CPC सैलरी अनुमान (${opts.fitmentFactor.toFixed(2)}x फिटमेंट)\n` +
-        `पद/लेवल: ${lvlLabel} | शहर: ${input.cityClass}\n` +
+        `पद/लेवल: ${lvlLabel} | ${cityLabel}\n` +
         `• अभी (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/माह इन-हैंड\n` +
         `• 8th CPC अनुमान (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/माह इन-हैंड\n` +
         `• अनुमानित बढ़ोतरी: ${formatINR(result.netDiffMonthly, true)}/माह (${formatPct(result.netDiffPct, true)})\n` +
@@ -147,7 +155,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     }
     return (
       `VetanMeter — 8th CPC Salary Estimate (${opts.fitmentFactor.toFixed(2)}x Fitment)\n` +
-      `Profile: ${lvlLabel} | City Class: ${input.cityClass} | ${input.pensionScheme}\n` +
+      `Profile: ${lvlLabel} | ${cityLabel} | ${input.pensionScheme}\n` +
       `• Current (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/mo in-hand\n` +
       `• 8th CPC Est. (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/mo in-hand\n` +
       `• Estimated Hike: ${formatINR(result.netDiffMonthly, true)}/mo (${formatPct(result.netDiffPct, true)})\n` +
@@ -269,6 +277,8 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                   <option value="Y">{t.cityY}</option>
                   <option value="Z">{t.cityZ}</option>
                   <option value="quarters">{t.cityQuarters}</option>
+                  <option value="custom_percent">{t.cityCustomPct}</option>
+                  <option value="custom_amount">{t.cityCustomAmt}</option>
                 </select>
               </div>
 
@@ -285,6 +295,73 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                 />
               </div>
             </div>
+
+            {input.cityClass === 'custom_percent' && (
+              <div className="field">
+                <label htmlFor="vm-custom-hra-pct">{t.customHraPctLabel}</label>
+                <input
+                  id="vm-custom-hra-pct"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={input.customHraPercent ?? 0}
+                  onChange={(e) =>
+                    updateInput('customHraPercent', Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                  }
+                />
+                <p className="field-hint tabular">
+                  HRA = {formatINR(result.current.hraAmount)} / {lang === 'hi' ? 'माह' : 'month'} ({result.current.hraPercent}% of Basic)
+                </p>
+              </div>
+            )}
+
+            {input.cityClass === 'custom_amount' && (
+              <div className="field">
+                <label htmlFor="vm-custom-hra-amt">{t.customHraAmtLabel}</label>
+                <input
+                  id="vm-custom-hra-amt"
+                  type="number"
+                  min={0}
+                  max={200000}
+                  step={100}
+                  value={input.customHraAmount ?? 0}
+                  onChange={(e) =>
+                    updateInput('customHraAmount', Math.max(0, Number(e.target.value) || 0))
+                  }
+                />
+                <p className="field-hint tabular">
+                  ≈ {result.current.hraPercent}% {lang === 'hi' ? 'मूल वेतन का' : 'of Basic Pay'}
+                </p>
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="vm-other-allow">{t.otherAllowances}</label>
+              <input
+                id="vm-other-allow"
+                type="number"
+                min={0}
+                step={100}
+                placeholder="0"
+                value={input.otherAllowancesMonthly}
+                onChange={(e) => updateInput('otherAllowancesMonthly', Math.max(0, Number(e.target.value) || 0))}
+              />
+              <p className="field-hint">{t.otherAllowancesHint}</p>
+            </div>
+
+            {show8thControls && input.otherAllowancesMonthly > 0 && (
+              <label className="check-row" style={{ marginBlockStart: '-0.4rem' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(opts.scaleOtherAllowances)}
+                  onChange={(e) =>
+                    setOpts((prev) => ({ ...prev, scaleOtherAllowances: e.target.checked }))
+                  }
+                />
+                <span>{t.scaleOtherAllowances}</span>
+              </label>
+            )}
 
             <label className="check-row">
               <input
@@ -403,27 +480,15 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                   </div>
                 </div>
 
-                <div className="field-row-2">
-                  <div className="field">
-                    <label htmlFor="vm-other-allow">{t.otherAllowances}</label>
-                    <input
-                      id="vm-other-allow"
-                      type="number"
-                      min={0}
-                      value={input.otherAllowancesMonthly}
-                      onChange={(e) => updateInput('otherAllowancesMonthly', Number(e.target.value) || 0)}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="vm-other-ded">{t.otherDeductions}</label>
-                    <input
-                      id="vm-other-ded"
-                      type="number"
-                      min={0}
-                      value={input.otherDeductionsMonthly}
-                      onChange={(e) => updateInput('otherDeductionsMonthly', Number(e.target.value) || 0)}
-                    />
-                  </div>
+                <div className="field">
+                  <label htmlFor="vm-other-ded">{t.otherDeductions}</label>
+                  <input
+                    id="vm-other-ded"
+                    type="number"
+                    min={0}
+                    value={input.otherDeductionsMonthly}
+                    onChange={(e) => updateInput('otherDeductionsMonthly', Number(e.target.value) || 0)}
+                  />
                 </div>
 
                 <div className="field">
@@ -568,6 +633,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                   >
                     <option value="RESET_24_16_8">{t.hraReset24168}</option>
                     <option value="KEEP_30_20_10">{t.hraKeep302010}</option>
+                    <option value="KEEP_CURRENT_AMOUNT">{t.hraKeepCurrentAmt}</option>
                     <option value="CUSTOM">{t.hraCustom}</option>
                   </select>
                 </div>
