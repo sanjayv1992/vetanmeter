@@ -215,4 +215,48 @@ describe('Manual HRA & Other Allowances', () => {
     expect(res.projected.otherAllowances).toBe(3000);
     expect(res.current.grossMonthly).toBe(44900 + 28287 + 3000 + 5868 + 3000);
   });
+
+  it('calculates NPS/UPS strictly on Basic + DA only, excluding HRA, TA & Other Allowances', () => {
+    const baseOnly = calculate7thCpc({
+      ...DEFAULT_SALARY_INPUT,
+      cityClass: 'custom_amount',
+      customHraAmount: 0,
+      customAllowances: [],
+      otherAllowancesMonthly: 0,
+      pensionScheme: 'NPS',
+    });
+    const withAllowances = calculate7thCpc({
+      ...DEFAULT_SALARY_INPUT,
+      cityClass: 'custom_amount',
+      customHraAmount: 12000,
+      customAllowances: [
+        { id: 'a1', name: 'Medical', amount: 3000 },
+        { id: 'a2', name: 'Risk', amount: 7000 },
+      ],
+      otherAllowancesMonthly: 5000,
+      pensionScheme: 'NPS',
+    });
+
+    // Basic (44900) + DA (28287) = 73187 -> Emp 10% = 7319, Govt 14% = 10246, Total = 17565/mo
+    expect(baseOnly.pensionBase).toBe(73187);
+    expect(withAllowances.pensionBase).toBe(73187);
+    expect(withAllowances.employeePensionContribution).toBe(baseOnly.employeePensionContribution);
+    expect(withAllowances.employerPensionContribution).toBe(baseOnly.employerPensionContribution);
+    expect(withAllowances.totalPensionDepositMonthly).toBe(7319 + 10246);
+    expect(withAllowances.totalPensionDepositAnnual).toBe((7319 + 10246) * 12);
+    expect(withAllowances.salaryAfterPension).toBe(withAllowances.grossMonthly - 7319);
+
+    const ups = calculate7thCpc({
+      ...DEFAULT_SALARY_INPUT,
+      cityClass: 'custom_amount',
+      customHraAmount: 8000,
+      customAllowances: [{ id: 'a1', name: 'Special', amount: 4000 }],
+      pensionScheme: 'UPS',
+    });
+    expect(ups.pensionBase).toBe(73187);
+    expect(ups.employeePensionContribution).toBe(7319);
+    expect(ups.employerPensionContribution).toBe(13540);
+    expect(ups.totalPensionDepositMonthly).toBe(7319 + 13540);
+    expect(ups.salaryAfterPension).toBe(ups.grossMonthly - 7319);
+  });
 });

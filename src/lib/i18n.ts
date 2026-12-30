@@ -84,6 +84,17 @@ export interface Copy {
   rowTotalDed: string;
   rowNet: string;
   rowEmployerBonus: string;
+  rowAfterPension: string;
+  rowTotalPensionDeposit: string;
+  npsCardTitle: string;
+  npsRuleBadge: string;
+  npsBaseLabel: string;
+  npsEmpLabel: string;
+  npsGovtLabel: string;
+  npsTotalLabel: string;
+  npsAfterCutLabel: string;
+  npsExcludedHint: string;
+  npsFormulaNote: string;
   insightTitle: string;
   chartTitle: string;
   shareWhatsApp: string;
@@ -181,6 +192,17 @@ export const COPY: Record<Lang, Copy> = {
     rowTotalDed: 'Total Deductions',
     rowNet: 'Net In-Hand Salary',
     rowEmployerBonus: 'Employer Pension Bonus (Outside Slip)',
+    rowAfterPension: 'Salary After Pension Cut (Before Other Ded.)',
+    rowTotalPensionDeposit: 'Total Monthly Deposited in Account',
+    npsCardTitle: 'NPS / Pension Deduction & Monthly Deposit',
+    npsRuleBadge: 'Only Basic + DA · Not on HRA / Allowances',
+    npsBaseLabel: 'Pension Base (Basic + DA)',
+    npsEmpLabel: 'Your Deduction (10%)',
+    npsGovtLabel: 'Govt Contribution',
+    npsTotalLabel: 'Total Deposited / Month',
+    npsAfterCutLabel: 'Salary after cut',
+    npsExcludedHint: 'HRA, TA & Other Allowances are NOT included in NPS deduction.',
+    npsFormulaNote: 'Calculated strictly on Basic Pay + DA only (HRA, TA & Other Allowances excluded).',
     insightTitle: 'Why Real Hike ≠ Raw Fitment Factor',
     chartTitle: 'Projected In-Hand Across Fitment Factors',
     shareWhatsApp: 'Share on WhatsApp',
@@ -276,6 +298,17 @@ export const COPY: Record<Lang, Copy> = {
     rowTotalDed: 'कुल कटौतियाँ',
     rowNet: 'हाथ में वेतन (Net In-Hand)',
     rowEmployerBonus: 'सरकार का पेंशन योगदान (स्लिप से अलग)',
+    rowAfterPension: 'NPS/पेंशन कटौती के बाद वेतन (अन्य कटौती से पहले)',
+    rowTotalPensionDeposit: 'हर माह खाते में कुल जमा (Total Deposit)',
+    npsCardTitle: 'NPS / पेंशन कटौती और खाते में कुल जमा राशि',
+    npsRuleBadge: 'केवल Basic + DA · HRA / भत्तों से नहीं',
+    npsBaseLabel: 'पेंशन गणना आधार (Basic + DA)',
+    npsEmpLabel: 'आपकी कटौती (10%)',
+    npsGovtLabel: 'सरकार का योगदान',
+    npsTotalLabel: 'कुल मासिक जमा (खाते में)',
+    npsAfterCutLabel: 'कटौती के बाद वेतन',
+    npsExcludedHint: 'HRA, TA या अन्य किसी भी भत्ते से NPS नहीं कटता है।',
+    npsFormulaNote: 'यह केवल Basic Pay + DA पर गणना है (HRA, TA व अन्य भत्ते इसमें शामिल नहीं हैं)।',
     insightTitle: 'असली वेतन बढ़ोतरी फिटमेंट फैक्टर से कम क्यों दिखती है?',
     chartTitle: 'अलग-अलग फिटमेंट फैक्टर पर अनुमानित वेतन',
     shareWhatsApp: 'WhatsApp पर शेयर करें',

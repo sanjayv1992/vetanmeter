@@ -204,20 +204,31 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
           : input.cityClass === 'quarters'
             ? 'Quarters'
             : input.cityClass;
+    const schemeLabel = input.pensionScheme === 'OPS_GPF' ? 'GPF' : input.pensionScheme;
     if (lang === 'hi') {
+      const npsLine =
+        input.pensionScheme === 'OPS_GPF'
+          ? `• GPF कटौती (Basic का ${input.gpfPercent}%): ${formatINR(result.current.employeePensionContribution)}/माह (HRA/भत्तों से नहीं)\n`
+          : `• ${schemeLabel} कटौती (Basic+DA का 10%): ${formatINR(result.current.employeePensionContribution)}/माह | कुल जमा (सरकार सहित): ${formatINR(result.current.totalPensionDepositMonthly)}/माह\n`;
       return (
         `VetanMeter — 8th CPC सैलरी अनुमान (${opts.fitmentFactor.toFixed(2)}x फिटमेंट)\n` +
         `पद/लेवल: ${lvlLabel} | ${cityLabel}\n` +
         `• अभी (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/माह इन-हैंड\n` +
+        npsLine +
         `• 8th CPC अनुमान (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/माह इन-हैंड\n` +
         `• अनुमानित बढ़ोतरी: ${formatINR(result.netDiffMonthly, true)}/माह (${formatPct(result.netDiffPct, true)})\n` +
         `नोट: यह केवल अनुमानित गणना है। अपनी सैलरी चेक करें: https://sanjayv1992.github.io/vetanmeter/`
       );
     }
+    const npsLineEn =
+      input.pensionScheme === 'OPS_GPF'
+        ? `• GPF Cut (${input.gpfPercent}% of Basic): ${formatINR(result.current.employeePensionContribution)}/mo (not on HRA/allowances)\n`
+        : `• ${schemeLabel} Cut (10% Basic+DA): ${formatINR(result.current.employeePensionContribution)}/mo | Total Deposit: ${formatINR(result.current.totalPensionDepositMonthly)}/mo\n`;
     return (
       `VetanMeter — 8th CPC Salary Estimate (${opts.fitmentFactor.toFixed(2)}x Fitment)\n` +
       `Profile: ${lvlLabel} | ${cityLabel} | ${input.pensionScheme}\n` +
       `• Current (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/mo in-hand\n` +
+      npsLineEn +
       `• 8th CPC Est. (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/mo in-hand\n` +
       `• Estimated Hike: ${formatINR(result.netDiffMonthly, true)}/mo (${formatPct(result.netDiffPct, true)})\n` +
       `Note: Unofficial estimate. Check yours at: https://sanjayv1992.github.io/vetanmeter/`
@@ -268,12 +279,24 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     });
   }
 
+  const pensionSchemeShort = input.pensionScheme === 'OPS_GPF' ? 'GPF' : input.pensionScheme;
+  const pensionDedLabel =
+    input.pensionScheme === 'OPS_GPF'
+      ? lang === 'hi'
+        ? `GPF कटौती (केवल Basic का ${input.gpfPercent}%)`
+        : `GPF Deduction (${input.gpfPercent}% of Basic only)`
+      : lang === 'hi'
+        ? `कर्मचारी ${pensionSchemeShort} कटौती (Basic+DA का 10%)`
+        : `Employee ${pensionSchemeShort} (10% of Basic+DA only)`;
+  const employerPctLabel = input.pensionScheme === 'UPS' ? '18.5%' : input.pensionScheme === 'NPS' ? '14%' : '0%';
+  const totalPctLabel = input.pensionScheme === 'UPS' ? '28.5%' : input.pensionScheme === 'NPS' ? '24%' : `${input.gpfPercent}%`;
+
   const comparisonRows: Array<{
     label: string;
     c: number;
     p: number;
     isDed?: boolean;
-    kind?: 'section' | 'total';
+    kind?: 'section' | 'total' | 'after-nps';
   }> = [
     { label: t.rowBasic, c: result.current.basicPay, p: result.projected.basicPay },
     { label: `${t.rowDa} (${result.current.daPercent}% → ${result.projected.daPercent}%)`, c: result.current.daAmount, p: result.projected.daAmount },
@@ -281,7 +304,8 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     { label: t.rowTa, c: result.current.taAmount, p: result.projected.taAmount },
     ...namedAllowanceRows,
     { label: t.rowGross, c: result.current.grossMonthly, p: result.projected.grossMonthly, kind: 'section' as const },
-    { label: `${t.rowPension} (${input.pensionScheme})`, c: -result.current.employeePensionContribution, p: -result.projected.employeePensionContribution, isDed: true },
+    { label: pensionDedLabel, c: -result.current.employeePensionContribution, p: -result.projected.employeePensionContribution, isDed: true },
+    { label: t.rowAfterPension, c: result.current.salaryAfterPension, p: result.projected.salaryAfterPension, kind: 'after-nps' as const },
     ...(input.includeCghs ? [{ label: t.rowCghs, c: -result.current.cghs, p: -result.projected.cghs, isDed: true }] : []),
     ...(result.current.cgegis > 0 ? [{ label: t.rowCgegis, c: -result.current.cgegis, p: -result.projected.cgegis, isDed: true }] : []),
     ...(result.current.profTax > 0 ? [{ label: t.rowProfTax, c: -result.current.profTax, p: -result.projected.profTax, isDed: true }] : []),
@@ -597,6 +621,29 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                     {scheme === 'OPS_GPF' ? 'OPS / GPF' : scheme}
                   </button>
                 ))}
+              </div>
+              <div className="pension-inline-hint tabular">
+                {input.pensionScheme === 'OPS_GPF' ? (
+                  <span>
+                    {lang === 'hi'
+                      ? `GPF कटौती: Basic Pay (${formatINR(result.current.pensionBase)}) का ${input.gpfPercent}% = `
+                      : `GPF Cut: ${input.gpfPercent}% of Basic Pay (${formatINR(result.current.pensionBase)}) = `}
+                    <strong>{formatINR(result.current.employeePensionContribution)}/{lang === 'hi' ? 'माह' : 'mo'}</strong>
+                  </span>
+                ) : (
+                  <span>
+                    {lang === 'hi'
+                      ? `${pensionSchemeShort} कटौती: Basic+DA (${formatINR(result.current.pensionBase)}) का 10% = `
+                      : `${pensionSchemeShort} Cut: 10% of Basic+DA (${formatINR(result.current.pensionBase)}) = `}
+                    <strong>{formatINR(result.current.employeePensionContribution)}/{lang === 'hi' ? 'माह' : 'mo'}</strong>
+                    {' · '}
+                    {lang === 'hi' ? 'सरकार ' : 'Govt '}
+                    <strong>{employerPctLabel} ({formatINR(result.current.employerPensionContribution)})</strong>
+                  </span>
+                )}
+                <span style={{ color: 'var(--positive)', fontWeight: 600 }}>
+                  ✓ {t.npsExcludedHint}
+                </span>
               </div>
             </div>
 
@@ -929,6 +976,111 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
             </div>
           </div>
 
+          {/* Dedicated NPS / Pension Deduction & Total Corpus Card */}
+          <section className="pension-card" aria-labelledby="pension-card-heading">
+            <div className="pension-head">
+              <h3 id="pension-card-heading">
+                {input.pensionScheme === 'OPS_GPF'
+                  ? lang === 'hi'
+                    ? 'GPF कटौती और मासिक जमा राशि (7th CPC)'
+                    : 'GPF Deduction & Monthly Deposit (7th CPC)'
+                  : `${pensionSchemeShort} — ${t.npsCardTitle}`}
+              </h3>
+              <span className="pension-badge">
+                {input.pensionScheme === 'OPS_GPF'
+                  ? lang === 'hi'
+                    ? 'केवल Basic Pay · भत्तों से नहीं'
+                    : 'Only Basic Pay · Not on Allowances'
+                  : t.npsRuleBadge}
+              </span>
+            </div>
+
+            <div className="pension-grid">
+              <div className="pension-stat">
+                <span className="pension-stat-label">
+                  {input.pensionScheme === 'OPS_GPF'
+                    ? lang === 'hi'
+                      ? 'GPF गणना आधार (Basic)'
+                      : 'GPF Base (Basic Pay)'
+                    : t.npsBaseLabel}
+                </span>
+                <span className="pension-stat-value tabular">{formatINR(result.current.pensionBase)}</span>
+                <span className="pension-stat-sub tabular">
+                  {input.pensionScheme === 'OPS_GPF'
+                    ? lang === 'hi' ? 'DA / HRA / भत्ते बाहर' : 'DA / HRA / Allow. excl.'
+                    : `${formatINR(result.current.basicPay)} + ${formatINR(result.current.daAmount)}`}
+                </span>
+              </div>
+
+              <div className="pension-stat is-cut">
+                <span className="pension-stat-label">
+                  {input.pensionScheme === 'OPS_GPF'
+                    ? lang === 'hi'
+                      ? `आपकी GPF कटौती (${input.gpfPercent}%)`
+                      : `Your GPF Cut (${input.gpfPercent}%)`
+                    : t.npsEmpLabel}
+                </span>
+                <span className="pension-stat-value tabular">
+                  −{formatINR(result.current.employeePensionContribution)}
+                </span>
+                <span className="pension-stat-sub tabular">
+                  {t.npsAfterCutLabel}: {formatINR(result.current.salaryAfterPension)}
+                </span>
+              </div>
+
+              <div className="pension-stat">
+                <span className="pension-stat-label">
+                  {t.npsGovtLabel} ({employerPctLabel})
+                </span>
+                <span className="pension-stat-value tabular">
+                  +{formatINR(result.current.employerPensionContribution)}
+                </span>
+                <span className="pension-stat-sub">
+                  {input.pensionScheme === 'OPS_GPF'
+                    ? lang === 'hi' ? 'OPS में अलग से पेंशन' : 'Assured OPS pension'
+                    : lang === 'hi' ? 'सैलरी स्लिप से अलग' : 'Added outside slip'}
+                </span>
+              </div>
+
+              <div className="pension-stat is-total">
+                <span className="pension-stat-label">
+                  {t.npsTotalLabel} ({totalPctLabel})
+                </span>
+                <span className="pension-stat-value tabular">
+                  {formatINR(result.current.totalPensionDepositMonthly)}
+                </span>
+                <span className="pension-stat-sub tabular">
+                  {formatINR(result.current.totalPensionDepositAnnual)} {t.perYear}
+                </span>
+              </div>
+            </div>
+
+            {show8thControls && (
+              <div className="pension-compare-bar tabular">
+                <span>
+                  <strong>8th CPC ({opts.fitmentFactor.toFixed(2)}×):</strong>{' '}
+                  {lang === 'hi'
+                    ? `कटौती −${formatINR(result.projected.employeePensionContribution)} · कटौती के बाद वेतन ${formatINR(result.projected.salaryAfterPension)}`
+                    : `Cut −${formatINR(result.projected.employeePensionContribution)} · After Cut ${formatINR(result.projected.salaryAfterPension)}`}
+                </span>
+                <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
+                  {lang === 'hi' ? 'कुल मासिक जमा: ' : 'Total Deposit: '}
+                  {formatINR(result.projected.totalPensionDepositMonthly)}/{lang === 'hi' ? 'माह' : 'mo'}
+                  {input.pensionScheme !== 'OPS_GPF' &&
+                    ` (${lang === 'hi' ? 'सरकार ' : 'Govt '}+${formatINR(result.projected.employerPensionContribution)})`}
+                </span>
+              </div>
+            )}
+
+            <p className="field-hint" style={{ margin: 0 }}>
+              {input.pensionScheme === 'OPS_GPF'
+                ? lang === 'hi'
+                  ? 'GPF कटौती केवल Basic Pay पर होती है (DA, HRA, TA व अन्य भत्ते इसमें शामिल नहीं हैं)।'
+                  : 'GPF deduction is calculated strictly on Basic Pay only (DA, HRA, TA & Other Allowances excluded).'
+                : t.npsFormulaNote}
+            </p>
+          </section>
+
           {/* Action Buttons */}
           <div className="action-bar no-print">
             <a
@@ -1002,7 +1154,9 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                         ? 'row-total'
                         : row.kind === 'section'
                           ? 'row-section'
-                          : undefined;
+                          : row.kind === 'after-nps'
+                            ? 'row-after-nps'
+                            : undefined;
                     return (
                       <tr key={row.label} className={trClass}>
                         <th scope="row">{row.label}</th>
@@ -1017,24 +1171,44 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                     );
                   })}
                   {showBonusRow && (
-                    <tr className="row-bonus">
-                      <th scope="row">
-                        {t.rowEmployerBonus} ({input.pensionScheme === 'UPS' ? '18.5%' : '14%'})
-                      </th>
-                      <td data-label={t.col7th}>{formatINR(result.current.employerPensionContribution)}</td>
-                      {show8thControls && (
-                        <td data-label={t.col8th}>{formatINR(result.projected.employerPensionContribution)}</td>
-                      )}
-                      {show8thControls && (
-                        <td data-label={t.colChange} className="delta-pos">
-                          {formatINR(
-                            result.projected.employerPensionContribution -
-                              result.current.employerPensionContribution,
-                            true
-                          )}
-                        </td>
-                      )}
-                    </tr>
+                    <>
+                      <tr className="row-bonus">
+                        <th scope="row">
+                          {t.rowEmployerBonus} ({employerPctLabel})
+                        </th>
+                        <td data-label={t.col7th}>{formatINR(result.current.employerPensionContribution)}</td>
+                        {show8thControls && (
+                          <td data-label={t.col8th}>{formatINR(result.projected.employerPensionContribution)}</td>
+                        )}
+                        {show8thControls && (
+                          <td data-label={t.colChange} className="delta-pos">
+                            {formatINR(
+                              result.projected.employerPensionContribution -
+                                result.current.employerPensionContribution,
+                              true
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                      <tr className="row-nps-total">
+                        <th scope="row">
+                          {t.rowTotalPensionDeposit} — {pensionSchemeShort} ({totalPctLabel})
+                        </th>
+                        <td data-label={t.col7th}>{formatINR(result.current.totalPensionDepositMonthly)}</td>
+                        {show8thControls && (
+                          <td data-label={t.col8th}>{formatINR(result.projected.totalPensionDepositMonthly)}</td>
+                        )}
+                        {show8thControls && (
+                          <td data-label={t.colChange} className="delta-pos">
+                            {formatINR(
+                              result.projected.totalPensionDepositMonthly -
+                                result.current.totalPensionDepositMonthly,
+                              true
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    </>
                   )}
                 </tbody>
               </table>

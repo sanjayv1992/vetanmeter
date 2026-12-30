@@ -79,6 +79,10 @@ export interface SalaryBreakdown {
 
   employeePensionContribution: number;
   employerPensionContribution: number;
+  pensionBase: number;
+  salaryAfterPension: number;
+  totalPensionDepositMonthly: number;
+  totalPensionDepositAnnual: number;
   cghs: number;
   cgegis: number;
   profTax: number;
@@ -308,7 +312,7 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
   const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
   const grossAnnual = grossMonthly * 12;
 
-  const pensionBase = basicPay + daAmount;
+  const pensionBase = input.pensionScheme === 'OPS_GPF' ? basicPay : basicPay + daAmount;
   let employeePensionContribution = 0;
   let employerPensionContribution = 0;
   if (input.pensionScheme === 'NPS') {
@@ -321,6 +325,9 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     employeePensionContribution = Math.round(basicPay * (Math.max(0, input.gpfPercent) / 100));
     employerPensionContribution = 0;
   }
+  const salaryAfterPension = grossMonthly - employeePensionContribution;
+  const totalPensionDepositMonthly = employeePensionContribution + employerPensionContribution;
+  const totalPensionDepositAnnual = totalPensionDepositMonthly * 12;
 
   const cghs = input.includeCghs ? CURRENT_RATES.cghsByLevel(numericLevel) : 0;
   const cgegis = Math.max(0, Math.round(input.cgegisAmount));
@@ -349,6 +356,10 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     grossAnnual,
     employeePensionContribution,
     employerPensionContribution,
+    pensionBase,
+    salaryAfterPension,
+    totalPensionDepositMonthly,
+    totalPensionDepositAnnual,
     cghs,
     cgegis,
     profTax,
@@ -424,7 +435,7 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
   const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
   const grossAnnual = grossMonthly * 12;
 
-  const pensionBase = basicPay + daAmount;
+  const pensionBase = input.pensionScheme === 'OPS_GPF' ? basicPay : basicPay + daAmount;
   let employeePensionContribution = 0;
   let employerPensionContribution = 0;
   if (input.pensionScheme === 'NPS') {
@@ -437,6 +448,9 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     employeePensionContribution = Math.round(basicPay * (Math.max(0, input.gpfPercent) / 100));
     employerPensionContribution = 0;
   }
+  const salaryAfterPension = grossMonthly - employeePensionContribution;
+  const totalPensionDepositMonthly = employeePensionContribution + employerPensionContribution;
+  const totalPensionDepositAnnual = totalPensionDepositMonthly * 12;
 
   const cghs = current.cghs;
   const cgegis = current.cgegis;
@@ -464,6 +478,10 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     grossAnnual,
     employeePensionContribution,
     employerPensionContribution,
+    pensionBase,
+    salaryAfterPension,
+    totalPensionDepositMonthly,
+    totalPensionDepositAnnual,
     cghs,
     cgegis,
     profTax,

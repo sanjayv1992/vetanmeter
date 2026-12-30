@@ -1031,6 +1031,152 @@ table.vm-table {
   color: var(--primary);
 }
 
+.vm-table tbody tr.row-after-nps th,
+.vm-table tbody tr.row-after-nps td {
+  background: var(--bg-subtle);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.vm-table tbody tr.row-nps-total th,
+.vm-table tbody tr.row-nps-total td {
+  background: var(--primary-tint);
+  font-weight: 800;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+/* Dedicated NPS / Pension Deposit Summary Card */
+.pension-inline-hint {
+  margin-block-start: 0.15rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-tint);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink);
+  display: grid;
+  gap: 0.15rem;
+}
+.pension-inline-hint strong {
+  color: var(--primary);
+}
+
+.pension-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 1.05rem 1.2rem;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.pension-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+}
+
+.pension-head h3 {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.pension-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-tint);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.pension-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .pension-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.pension-stat {
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+
+.pension-stat.is-cut {
+  background: var(--amber-tint);
+  border-color: var(--amber-border);
+}
+
+.pension-stat.is-total {
+  background: var(--primary-tint);
+  border-color: var(--primary);
+}
+
+.pension-stat-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.pension-stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.pension-stat.is-cut .pension-stat-value {
+  color: var(--amber);
+}
+
+.pension-stat.is-total .pension-stat-value {
+  color: var(--primary);
+}
+
+.pension-stat-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.pension-compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  font-size: 0.79rem;
+  color: var(--ink);
+}
+
 .delta-pos { color: var(--positive); font-weight: 700; }
 .delta-neg { color: var(--danger); font-weight: 600; }
 .delta-zero { color: var(--ink-soft); }
