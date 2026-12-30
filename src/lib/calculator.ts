@@ -7,6 +7,12 @@ export type TaxRegime = 'NEW' | 'OLD';
 export type HraProjectionMode = 'RESET_24_16_8' | 'KEEP_30_20_10' | 'KEEP_CURRENT_AMOUNT' | 'CUSTOM';
 export type TaProjectionMode = 'KEEP_7TH_BASE' | 'SCALE_BY_FACTOR';
 
+export interface CustomAllowanceItem {
+  id: string;
+  name: string;
+  amount: number;
+}
+
 export interface SalaryInput {
   level: string;                  // '1'..'18', '13A', or 'custom'
   cellIndex: number;              // 1-based cell index
@@ -25,6 +31,7 @@ export interface SalaryInput {
   cgegisAmount: number;
   profTaxMonthly: number;
   otherAllowancesMonthly: number;
+  customAllowances?: CustomAllowanceItem[];
   otherDeductionsMonthly: number;
   taxRegime: TaxRegime;
   oldRegimeDeductions: number;    // 80C/80D/HRA/Home Loan etc.
@@ -63,6 +70,7 @@ export interface SalaryBreakdown {
   daAmount: number;
   hraPercent: number;
   hraAmount: number;
+  hraIsFixed: boolean;
   taBase: number;
   taAmount: number;
   otherAllowances: number;
@@ -249,6 +257,15 @@ export function calculateIncomeTax2026(
   };
 }
 
+export function resolveOtherAllowances(input: SalaryInput): number {
+  const listSum = (input.customAllowances ?? []).reduce(
+    (acc, item) => acc + Math.max(0, Math.round(item.amount || 0)),
+    0
+  );
+  const flatSum = Math.max(0, Math.round(input.otherAllowancesMonthly || 0));
+  return listSum + flatSum;
+}
+
 export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
   const basicPay = resolveBasicPay(input);
   const numericLevel = resolveNumericLevel(input.level);
@@ -257,6 +274,7 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
 
   let hraPercent = 0;
   let hraAmount = 0;
+  let hraIsFixed = false;
   if (input.cityClass === 'quarters') {
     hraPercent = 0;
     hraAmount = 0;
@@ -266,6 +284,7 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
   } else if (input.cityClass === 'custom_amount') {
     hraAmount = Math.max(0, Math.round(input.customHraAmount ?? 0));
     hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+    hraIsFixed = true;
   } else {
     hraPercent = getHraPercentForDa(input.cityClass, daPercent);
     const rawHra = Math.round(basicPay * (hraPercent / 100));
@@ -285,7 +304,7 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     ? taInfo.base
     : Math.round(taInfo.base + taInfo.base * (daPercent / 100));
 
-  const otherAllowances = Math.max(0, Math.round(input.otherAllowancesMonthly));
+  const otherAllowances = resolveOtherAllowances(input);
   const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
   const grossAnnual = grossMonthly * 12;
 
@@ -322,6 +341,7 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     daAmount,
     hraPercent,
     hraAmount,
+    hraIsFixed,
     taBase: taInfo.base,
     taAmount,
     otherAllowances,
@@ -355,18 +375,21 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
 
   let hraPercent = 0;
   let hraAmount = 0;
+  let hraIsFixed = false;
   if (input.cityClass === 'quarters') {
     hraPercent = 0;
     hraAmount = 0;
   } else if (opts.hraMode === 'KEEP_CURRENT_AMOUNT') {
     hraAmount = current.hraAmount;
     hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+    hraIsFixed = true;
   } else if (opts.hraMode === 'CUSTOM') {
     hraPercent = Math.max(0, Math.min(100, opts.customHraPercent ?? input.customHraPercent ?? 24));
     hraAmount = Math.round(basicPay * (hraPercent / 100));
   } else if (input.cityClass === 'custom_amount') {
     hraAmount = current.hraAmount;
     hraPercent = basicPay > 0 ? Math.round((hraAmount / basicPay) * 1000) / 10 : 0;
+    hraIsFixed = true;
   } else if (input.cityClass === 'custom_percent') {
     hraPercent = Math.max(0, Math.min(100, input.customHraPercent ?? 0));
     hraAmount = Math.round(basicPay * (hraPercent / 100));
@@ -433,6 +456,7 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     daAmount,
     hraPercent,
     hraAmount,
+    hraIsFixed,
     taBase,
     taAmount,
     otherAllowances,
@@ -550,6 +574,7 @@ export const DEFAULT_SALARY_INPUT: SalaryInput = {
   cgegisAmount: 60,
   profTaxMonthly: 0,
   otherAllowancesMonthly: 0,
+  customAllowances: [],
   otherDeductionsMonthly: 0,
   taxRegime: 'NEW',
   oldRegimeDeductions: 250000,
@@ -563,5 +588,19 @@ export const DEFAULT_EIGHTH_OPTIONS: EighthCpcOptions = {
   hraMode: 'RESET_24_16_8',
   customHraPercent: 24,
   taMode: 'KEEP_7TH_BASE',
+  scaleOtherAllowances: false,
+};
+
+// Default UI profile starts in direct Fixed-₹ HRA mode (not % of salary)
+export const INITIAL_UI_SALARY_INPUT: SalaryInput = {
+  ...DEFAULT_SALARY_INPUT,
+  cityClass: 'custom_amount',
+  customHraAmount: 4000,
+  customAllowances: [],
+};
+
+export const INITIAL_UI_EIGHTH_OPTIONS: EighthCpcOptions = {
+  ...DEFAULT_EIGHTH_OPTIONS,
+  hraMode: 'KEEP_CURRENT_AMOUNT',
   scaleOtherAllowances: false,
 };

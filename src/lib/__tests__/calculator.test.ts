@@ -192,4 +192,27 @@ describe('Manual HRA & Other Allowances', () => {
     );
     expect(scaled.projected.otherAllowances).toBe(Math.round(3500 * 2.28)); // 7980
   });
+
+  it('sums multiple named custom allowances and flags fixed ₹ HRA accurately', () => {
+    const res = calculate8thCpc(
+      {
+        ...DEFAULT_SALARY_INPUT,
+        cityClass: 'custom_amount',
+        customHraAmount: 3000,
+        customAllowances: [
+          { id: '1', name: 'Medical Allowance', amount: 1000 },
+          { id: '2', name: 'Washing Allowance', amount: 300 },
+          { id: '3', name: 'Special Allowance', amount: 1700 },
+        ],
+      },
+      { ...DEFAULT_EIGHTH_OPTIONS, hraMode: 'KEEP_CURRENT_AMOUNT', scaleOtherAllowances: false }
+    );
+    expect(res.current.hraIsFixed).toBe(true);
+    expect(res.projected.hraIsFixed).toBe(true);
+    expect(res.current.hraAmount).toBe(3000);
+    expect(res.projected.hraAmount).toBe(3000);
+    expect(res.current.otherAllowances).toBe(3000);
+    expect(res.projected.otherAllowances).toBe(3000);
+    expect(res.current.grossMonthly).toBe(44900 + 28287 + 3000 + 5868 + 3000);
+  });
 });

@@ -13,12 +13,13 @@ import {
 import { PAY_MATRIX_LEVELS, getLevelSpec } from '../data/payMatrix';
 import { CURRENT_RATES, FITMENT_PRESETS, HIGHER_TPTA_CITIES } from '../data/rates';
 import {
-  DEFAULT_EIGHTH_OPTIONS,
-  DEFAULT_SALARY_INPUT,
+  INITIAL_UI_EIGHTH_OPTIONS,
+  INITIAL_UI_SALARY_INPUT,
   calculate8thCpc,
   formatINR,
   formatPct,
   type CityClass,
+  type CustomAllowanceItem,
   type EighthCpcOptions,
   type HraProjectionMode,
   type PensionScheme,
@@ -33,14 +34,23 @@ interface Props {
   initialMode?: 'both' | '7th' | '8th';
 }
 
-const STORAGE_KEY = 'vm-salary-state-v1';
+const STORAGE_KEY = 'vm-salary-state-v2';
+
+const QUICK_ALLOWANCES = [
+  { nameEn: 'Medical Allowance', nameHi: 'चिकित्सा भत्ता (Medical)', defaultAmt: 1000 },
+  { nameEn: 'Dress / Uniform Allowance', nameHi: 'वर्दी / ड्रेस भत्ता', defaultAmt: 500 },
+  { nameEn: 'Washing Allowance', nameHi: 'धुलाई भत्ता (Washing)', defaultAmt: 300 },
+  { nameEn: 'Risk / Hardship Allowance', nameHi: 'रिस्क / हार्डशिप भत्ता', defaultAmt: 2000 },
+  { nameEn: 'Hill / Remote Allowance', nameHi: 'पहाड़ी / दुर्गम भत्ता', defaultAmt: 1500 },
+  { nameEn: 'Special / Duty Allowance', nameHi: 'स्पेशल / ड्यूटी भत्ता', defaultAmt: 1200 },
+];
 
 export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
   const lang = useLang();
   const t = COPY[lang];
 
-  const [input, setInput] = useState<SalaryInput>(DEFAULT_SALARY_INPUT);
-  const [opts, setOpts] = useState<EighthCpcOptions>(DEFAULT_EIGHTH_OPTIONS);
+  const [input, setInput] = useState<SalaryInput>(INITIAL_UI_SALARY_INPUT);
+  const [opts, setOpts] = useState<EighthCpcOptions>(INITIAL_UI_EIGHTH_OPTIONS);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [daMode, setDaMode] = useState<'reset' | 'custom'>('reset');
   const [copied, setCopied] = useState(false);
@@ -54,9 +64,17 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.input) setInput({ ...DEFAULT_SALARY_INPUT, ...parsed.input });
+        if (parsed?.input) {
+          setInput({
+            ...INITIAL_UI_SALARY_INPUT,
+            ...parsed.input,
+            customAllowances: Array.isArray(parsed.input.customAllowances)
+              ? parsed.input.customAllowances
+              : [],
+          });
+        }
         if (parsed?.opts) {
-          setOpts({ ...DEFAULT_EIGHTH_OPTIONS, ...parsed.opts });
+          setOpts({ ...INITIAL_UI_EIGHTH_OPTIONS, ...parsed.opts });
           if (parsed.opts.projectedDaPercent > 0) setDaMode('custom');
         }
       }
@@ -89,6 +107,8 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
   const levelSpec = useMemo(() => getLevelSpec(input.level), [input.level]);
   const result = useMemo(() => calculate8thCpc(input, opts), [input, opts]);
 
+  const customAllowances = input.customAllowances ?? [];
+
   const presetBars = useMemo(() => {
     const factors = [1.83, 1.92, 2.08, 2.28, 2.57, 2.86, 3.00, 3.83];
     const items = factors.map((f) => {
@@ -106,6 +126,47 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
 
   const updateInput = <K extends keyof SalaryInput>(key: K, value: SalaryInput[K]) => {
     setInput((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const addAllowance = (name = '', amount = 0) => {
+    const item: CustomAllowanceItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      amount,
+    };
+    setInput((prev) => ({
+      ...prev,
+      customAllowances: [...(prev.customAllowances ?? []), item],
+    }));
+  };
+
+  const updateAllowance = (id: string, patch: Partial<CustomAllowanceItem>) => {
+    setInput((prev) => ({
+      ...prev,
+      customAllowances: (prev.customAllowances ?? []).map((a) =>
+        a.id === id ? { ...a, ...patch } : a
+      ),
+    }));
+  };
+
+  const removeAllowance = (id: string) => {
+    setInput((prev) => ({
+      ...prev,
+      customAllowances: (prev.customAllowances ?? []).filter((a) => a.id !== id),
+    }));
+  };
+
+  const handleHraModeSwitch = (mode: 'fixed' | 'slab' | 'custom_pct') => {
+    if (mode === 'fixed') {
+      updateInput('cityClass', 'custom_amount');
+      setOpts((prev) => ({ ...prev, hraMode: 'KEEP_CURRENT_AMOUNT' }));
+    } else if (mode === 'slab') {
+      updateInput('cityClass', 'X');
+      setOpts((prev) => ({ ...prev, hraMode: 'RESET_24_16_8' }));
+    } else {
+      updateInput('cityClass', 'custom_percent');
+      setOpts((prev) => ({ ...prev, hraMode: 'CUSTOM', customHraPercent: input.customHraPercent ?? 24 }));
+    }
   };
 
   const handleLevelChange = (newLevel: string) => {
@@ -128,8 +189,8 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
   };
 
   const handleReset = () => {
-    setInput(DEFAULT_SALARY_INPUT);
-    setOpts(DEFAULT_EIGHTH_OPTIONS);
+    setInput(INITIAL_UI_SALARY_INPUT);
+    setOpts(INITIAL_UI_EIGHTH_OPTIONS);
     setDaMode('reset');
   };
 
@@ -177,12 +238,48 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
 
   const show8thControls = initialMode !== '7th';
 
-  const comparisonRows = [
+  const hraRowLabel =
+    result.current.hraIsFixed && result.projected.hraIsFixed
+      ? `${t.rowHra} (${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'})`
+      : result.current.hraIsFixed
+        ? `${t.rowHra} (${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'} → ${result.projected.hraPercent}%)`
+        : result.projected.hraIsFixed
+          ? `${t.rowHra} (${result.current.hraPercent}% → ${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'})`
+          : `${t.rowHra} (${result.current.hraPercent}% → ${result.projected.hraPercent}%)`;
+
+  const namedAllowanceRows = customAllowances
+    .filter((a) => (a.amount || 0) > 0)
+    .map((a) => {
+      const cAmt = Math.max(0, Math.round(a.amount || 0));
+      const pAmt = opts.scaleOtherAllowances ? Math.round(cAmt * opts.fitmentFactor) : cAmt;
+      return {
+        label: a.name.trim() || t.rowOtherAllow,
+        c: cAmt,
+        p: pAmt,
+      };
+    });
+
+  const flatOtherAmt = Math.max(0, Math.round(input.otherAllowancesMonthly || 0));
+  if (flatOtherAmt > 0) {
+    namedAllowanceRows.push({
+      label: t.rowOtherAllow,
+      c: flatOtherAmt,
+      p: opts.scaleOtherAllowances ? Math.round(flatOtherAmt * opts.fitmentFactor) : flatOtherAmt,
+    });
+  }
+
+  const comparisonRows: Array<{
+    label: string;
+    c: number;
+    p: number;
+    isDed?: boolean;
+    kind?: 'section' | 'total';
+  }> = [
     { label: t.rowBasic, c: result.current.basicPay, p: result.projected.basicPay },
     { label: `${t.rowDa} (${result.current.daPercent}% → ${result.projected.daPercent}%)`, c: result.current.daAmount, p: result.projected.daAmount },
-    { label: `${t.rowHra} (${result.current.hraPercent}% → ${result.projected.hraPercent}%)`, c: result.current.hraAmount, p: result.projected.hraAmount },
+    { label: hraRowLabel, c: result.current.hraAmount, p: result.projected.hraAmount },
     { label: t.rowTa, c: result.current.taAmount, p: result.projected.taAmount },
-    ...(result.current.otherAllowances > 0 ? [{ label: t.rowOtherAllow, c: result.current.otherAllowances, p: result.projected.otherAllowances }] : []),
+    ...namedAllowanceRows,
     { label: t.rowGross, c: result.current.grossMonthly, p: result.projected.grossMonthly, kind: 'section' as const },
     { label: `${t.rowPension} (${input.pensionScheme})`, c: -result.current.employeePensionContribution, p: -result.projected.employeePensionContribution, isDed: true },
     ...(input.includeCghs ? [{ label: t.rowCghs, c: -result.current.cghs, p: -result.projected.cghs, isDed: true }] : []),
@@ -265,103 +362,215 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
               </div>
             )}
 
-            <div className="field-row-2">
-              <div className="field">
-                <label htmlFor="vm-city">{t.cityClass}</label>
-                <select
-                  id="vm-city"
-                  value={input.cityClass}
-                  onChange={(e) => updateInput('cityClass', e.target.value as CityClass)}
-                >
-                  <option value="X">{t.cityX}</option>
-                  <option value="Y">{t.cityY}</option>
-                  <option value="Z">{t.cityZ}</option>
-                  <option value="quarters">{t.cityQuarters}</option>
-                  <option value="custom_percent">{t.cityCustomPct}</option>
-                  <option value="custom_amount">{t.cityCustomAmt}</option>
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="vm-da">{t.daCurrent}</label>
-                <input
-                  id="vm-da"
-                  type="number"
-                  min={0}
-                  max={200}
-                  step={1}
-                  value={input.daPercent}
-                  onChange={(e) => updateInput('daPercent', Math.max(0, Number(e.target.value) || 0))}
-                />
-              </div>
-            </div>
-
-            {input.cityClass === 'custom_percent' && (
-              <div className="field">
-                <label htmlFor="vm-custom-hra-pct">{t.customHraPctLabel}</label>
-                <input
-                  id="vm-custom-hra-pct"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  value={input.customHraPercent ?? 0}
-                  onChange={(e) =>
-                    updateInput('customHraPercent', Math.max(0, Math.min(100, Number(e.target.value) || 0)))
-                  }
-                />
-                <p className="field-hint tabular">
-                  HRA = {formatINR(result.current.hraAmount)} / {lang === 'hi' ? 'माह' : 'month'} ({result.current.hraPercent}% of Basic)
-                </p>
-              </div>
-            )}
-
-            {input.cityClass === 'custom_amount' && (
-              <div className="field">
-                <label htmlFor="vm-custom-hra-amt">{t.customHraAmtLabel}</label>
-                <input
-                  id="vm-custom-hra-amt"
-                  type="number"
-                  min={0}
-                  max={200000}
-                  step={100}
-                  value={input.customHraAmount ?? 0}
-                  onChange={(e) =>
-                    updateInput('customHraAmount', Math.max(0, Number(e.target.value) || 0))
-                  }
-                />
-                <p className="field-hint tabular">
-                  ≈ {result.current.hraPercent}% {lang === 'hi' ? 'मूल वेतन का' : 'of Basic Pay'}
-                </p>
-              </div>
-            )}
-
             <div className="field">
-              <label htmlFor="vm-other-allow">{t.otherAllowances}</label>
+              <label htmlFor="vm-da">{t.daCurrent}</label>
               <input
-                id="vm-other-allow"
+                id="vm-da"
                 type="number"
                 min={0}
-                step={100}
-                placeholder="0"
-                value={input.otherAllowancesMonthly}
-                onChange={(e) => updateInput('otherAllowancesMonthly', Math.max(0, Number(e.target.value) || 0))}
+                max={200}
+                step={1}
+                value={input.daPercent}
+                onChange={(e) => updateInput('daPercent', Math.max(0, Number(e.target.value) || 0))}
               />
-              <p className="field-hint">{t.otherAllowancesHint}</p>
             </div>
 
-            {show8thControls && input.otherAllowancesMonthly > 0 && (
-              <label className="check-row" style={{ marginBlockStart: '-0.4rem' }}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(opts.scaleOtherAllowances)}
-                  onChange={(e) =>
-                    setOpts((prev) => ({ ...prev, scaleOtherAllowances: e.target.checked }))
-                  }
-                />
-                <span>{t.scaleOtherAllowances}</span>
-              </label>
-            )}
+            {/* Dedicated HRA Box: Fixed ₹ by default (NOT percentage!) */}
+            <div className="hra-box">
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span className="field-label">{t.rowHra}</span>
+                <div className="segmented" role="group" aria-label="HRA input mode" style={{ minInlineSize: '210px' }}>
+                  <button
+                    type="button"
+                    aria-pressed={input.cityClass === 'custom_amount'}
+                    onClick={() => handleHraModeSwitch('fixed')}
+                  >
+                    {t.hraModeFixed}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={
+                      input.cityClass === 'X' ||
+                      input.cityClass === 'Y' ||
+                      input.cityClass === 'Z' ||
+                      input.cityClass === 'quarters'
+                    }
+                    onClick={() => handleHraModeSwitch('slab')}
+                  >
+                    {t.hraModeSlab}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={input.cityClass === 'custom_percent'}
+                    onClick={() => handleHraModeSwitch('custom_pct')}
+                  >
+                    {t.hraModeCustomPct}
+                  </button>
+                </div>
+              </div>
+
+              {input.cityClass === 'custom_amount' && (
+                <div className="field">
+                  <label htmlFor="vm-custom-hra-amt" className="sr-only">{t.customHraAmtLabel}</label>
+                  <input
+                    id="vm-custom-hra-amt"
+                    type="number"
+                    min={0}
+                    max={200000}
+                    step={100}
+                    placeholder="e.g. 3000, 4000"
+                    value={input.customHraAmount ?? 0}
+                    onChange={(e) =>
+                      updateInput('customHraAmount', Math.max(0, Number(e.target.value) || 0))
+                    }
+                  />
+                  <div className="preset-chips" style={{ marginBlock: '0.15rem 0' }}>
+                    {[0, 2000, 3000, 4000, 5000, 6000].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className="chip tabular"
+                        aria-pressed={(input.customHraAmount ?? 0) === amt}
+                        onClick={() => updateInput('customHraAmount', amt)}
+                      >
+                        {amt === 0 ? '₹0' : formatINR(amt)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="field-hint">{t.hraFixedHint}</p>
+                </div>
+              )}
+
+              {input.cityClass === 'custom_percent' && (
+                <div className="field">
+                  <label htmlFor="vm-custom-hra-pct">{t.customHraPctLabel}</label>
+                  <input
+                    id="vm-custom-hra-pct"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={input.customHraPercent ?? 0}
+                    onChange={(e) =>
+                      updateInput('customHraPercent', Math.max(0, Math.min(100, Number(e.target.value) || 0)))
+                    }
+                  />
+                  <p className="field-hint tabular">
+                    HRA = {formatINR(result.current.hraAmount)} / {lang === 'hi' ? 'माह' : 'month'} ({result.current.hraPercent}%)
+                  </p>
+                </div>
+              )}
+
+              {(input.cityClass === 'X' ||
+                input.cityClass === 'Y' ||
+                input.cityClass === 'Z' ||
+                input.cityClass === 'quarters') && (
+                <div className="field">
+                  <label htmlFor="vm-city" className="sr-only">{t.cityClass}</label>
+                  <select
+                    id="vm-city"
+                    value={input.cityClass}
+                    onChange={(e) => updateInput('cityClass', e.target.value as CityClass)}
+                  >
+                    <option value="X">{t.cityX}</option>
+                    <option value="Y">{t.cityY}</option>
+                    <option value="Z">{t.cityZ}</option>
+                    <option value="quarters">{t.cityQuarters}</option>
+                  </select>
+                  <p className="field-hint tabular">
+                    HRA = {formatINR(result.current.hraAmount)} / {lang === 'hi' ? 'माह' : 'month'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Dynamic Multi-Row Other Allowances Builder */}
+            <div className="allowance-box">
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span className="field-label">{t.otherAllowances}</span>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => addAllowance('', 0)}
+                >
+                  {t.addAllowance}
+                </button>
+              </div>
+
+              <div className="preset-chips" style={{ marginBlock: 0 }}>
+                {QUICK_ALLOWANCES.map((q) => (
+                  <button
+                    key={q.nameEn}
+                    type="button"
+                    className="chip"
+                    onClick={() => addAllowance(lang === 'hi' ? q.nameHi : q.nameEn, q.defaultAmt)}
+                  >
+                    + {(lang === 'hi' ? q.nameHi : q.nameEn).split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+
+              {customAllowances.length > 0 && (
+                <div className="allowance-list">
+                  {customAllowances.map((item) => (
+                    <div key={item.id} className="allowance-row">
+                      <input
+                        type="text"
+                        aria-label="Allowance name"
+                        placeholder={t.allowanceNamePlaceholder}
+                        value={item.name}
+                        onChange={(e) => updateAllowance(item.id, { name: e.target.value })}
+                      />
+                      <input
+                        type="number"
+                        aria-label={`${item.name || 'Allowance'} amount in rupees`}
+                        min={0}
+                        step={50}
+                        placeholder="₹"
+                        value={item.amount}
+                        onChange={(e) =>
+                          updateAllowance(item.id, { amount: Math.max(0, Number(e.target.value) || 0) })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="allowance-remove"
+                        aria-label={t.removeAllowance}
+                        title={t.removeAllowance}
+                        onClick={() => removeAllowance(item.id)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {result.current.otherAllowances > 0 && (
+                <>
+                  <div className="allowance-total tabular">
+                    <span>{t.totalOtherAllowances}</span>
+                    <span>{formatINR(result.current.otherAllowances)} / {lang === 'hi' ? 'माह' : 'mo'}</span>
+                  </div>
+                  {show8thControls && (
+                    <label className="check-row" style={{ marginBlockStart: '0.1rem' }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(opts.scaleOtherAllowances)}
+                        onChange={(e) =>
+                          setOpts((prev) => ({ ...prev, scaleOtherAllowances: e.target.checked }))
+                        }
+                      />
+                      <span>{t.scaleOtherAllowances}</span>
+                    </label>
+                  )}
+                </>
+              )}
+
+              {customAllowances.length === 0 && (
+                <p className="field-hint">{t.otherAllowancesHint}</p>
+              )}
+            </div>
 
             <label className="check-row">
               <input

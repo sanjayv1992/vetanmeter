@@ -586,6 +586,72 @@ input[type="text"]:hover {
   margin-block-start: 0.35rem;
 }
 
+/* Dynamic Custom Allowance Builder */
+.allowance-box {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.allowance-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.allowance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 36px;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.allowance-row input {
+  min-block-size: 38px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.84rem;
+}
+
+.allowance-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--danger);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.allowance-remove:hover {
+  border-color: var(--danger);
+}
+
+.allowance-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding-block-start: 0.35rem;
+  border-block-start: 1px dashed var(--border-strong);
+}
+
+.hra-box {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
 /* Accessible Brand-Consistent Range Slider (Modern Web Guidance) */
 input[type="range"].vm-slider {
   --slider-track-size: 0.55rem;

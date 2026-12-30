@@ -16,6 +16,10 @@ export interface Copy {
   cityCustomAmt: string;
   customHraPctLabel: string;
   customHraAmtLabel: string;
+  hraModeFixed: string;
+  hraModeSlab: string;
+  hraModeCustomPct: string;
+  hraFixedHint: string;
   higherTpta: string;
   pensionScheme: string;
   daCurrent: string;
@@ -28,6 +32,10 @@ export interface Copy {
   profTaxLabel: string;
   otherAllowances: string;
   otherAllowancesHint: string;
+  addAllowance: string;
+  allowanceNamePlaceholder: string;
+  removeAllowance: string;
+  totalOtherAllowances: string;
   scaleOtherAllowances: string;
   otherDeductions: string;
   gpfPercent: string;
@@ -104,7 +112,11 @@ export const COPY: Record<Lang, Copy> = {
     cityCustomPct: 'Custom HRA (%) — Enter yourself',
     cityCustomAmt: 'Custom HRA (₹) — Fixed amount',
     customHraPctLabel: 'Enter Your HRA (%)',
-    customHraAmtLabel: 'Enter Your HRA Amount (₹/month)',
+    customHraAmtLabel: 'HRA (₹/month — Fixed Amount)',
+    hraModeFixed: 'Fixed ₹',
+    hraModeSlab: 'City %',
+    hraModeCustomPct: 'Custom %',
+    hraFixedHint: 'Type your exact monthly HRA (e.g. 3000, 4000) — not % of salary',
     higherTpta: 'Higher TPTA City (19 major cities)',
     pensionScheme: 'Pension Scheme',
     daCurrent: 'Current DA (%)',
@@ -116,7 +128,11 @@ export const COPY: Record<Lang, Copy> = {
     cgegisLabel: 'CGEGIS (₹/month)',
     profTaxLabel: 'Professional Tax (₹/month)',
     otherAllowances: 'Other Allowances (₹/month)',
-    otherAllowancesHint: 'e.g. Dress, Medical, Special, Uniform, Risk, Hill or Deputation allowance',
+    otherAllowancesHint: 'Tap a quick button or add any allowance with its name and monthly ₹ amount',
+    addAllowance: '+ Add Allowance',
+    allowanceNamePlaceholder: 'Allowance name (e.g. Medical, Dress)',
+    removeAllowance: 'Remove allowance',
+    totalOtherAllowances: 'Total Other Allowances',
     scaleOtherAllowances: 'Also scale Other Allowances by 8th CPC factor',
     otherDeductions: 'Other Deductions / Licence Fee (₹)',
     gpfPercent: 'GPF Contribution (% of Basic)',
@@ -191,7 +207,11 @@ export const COPY: Record<Lang, Copy> = {
     cityCustomPct: 'कस्टम HRA (%) — खुद लिखें',
     cityCustomAmt: 'कस्टम HRA (₹) — सीधी राशि लिखें',
     customHraPctLabel: 'अपना HRA (%) लिखें',
-    customHraAmtLabel: 'अपना HRA (₹/माह) लिखें',
+    customHraAmtLabel: 'HRA (₹/माह — सीधी राशि)',
+    hraModeFixed: 'सीधी राशि ₹',
+    hraModeSlab: 'शहर %',
+    hraModeCustomPct: 'कस्टम %',
+    hraFixedHint: 'अपना असली मासिक HRA ₹ में लिखें (जैसे 3000, 4000) — यह % से नहीं निकाला जाता',
     higherTpta: 'हायर TPTA शहर (19 प्रमुख शहर)',
     pensionScheme: 'पेंशन योजना',
     daCurrent: 'वर्तमान DA (%)',
@@ -203,7 +223,11 @@ export const COPY: Record<Lang, Copy> = {
     cgegisLabel: 'CGEGIS बीमा (₹/माह)',
     profTaxLabel: 'प्रोफेशनल टैक्स (₹/माह)',
     otherAllowances: 'अन्य भत्ते / Other Allowances (₹/माह)',
-    otherAllowancesHint: 'जैसे: ड्रेस, मेडिकल, स्पेशल, यूनिफॉर्म, रिस्क, हिल या डेपुटेशन भत्ता',
+    otherAllowancesHint: 'नीचे बटन दबाकर अपना कोई भी भत्ता नाम और मासिक ₹ राशि के साथ जोड़ें',
+    addAllowance: '+ नया भत्ता जोड़ें',
+    allowanceNamePlaceholder: 'भत्ते का नाम (जैसे मेडिकल, वर्दी)',
+    removeAllowance: 'भत्ता हटाएँ',
+    totalOtherAllowances: 'कुल अन्य भत्ते',
     scaleOtherAllowances: 'अन्य भत्ते भी 8th CPC फैक्टर से बढ़ाएँ',
     otherDeductions: 'अन्य कटौतियाँ / लाइसेंस शुल्क (₹)',
     gpfPercent: 'GPF योगदान (मूल वेतन का %)',
