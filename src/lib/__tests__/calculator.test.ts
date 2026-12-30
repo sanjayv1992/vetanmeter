@@ -259,4 +259,28 @@ describe('Manual HRA & Other Allowances', () => {
     expect(ups.totalPensionDepositMonthly).toBe(7319 + 13540);
     expect(ups.salaryAfterPension).toBe(ups.grossMonthly - 7319);
   });
+
+  it('keeps TA, CGHS, and CGEGIS at zero by default in UI profile and supports fixed TA mode', async () => {
+    const { INITIAL_UI_SALARY_INPUT, INITIAL_UI_EIGHTH_OPTIONS } = await import('../calculator');
+    const clean = calculate8thCpc(INITIAL_UI_SALARY_INPUT, {
+      ...INITIAL_UI_EIGHTH_OPTIONS,
+      fitmentFactor: 1.83,
+    });
+    expect(clean.current.taAmount).toBe(0);
+    expect(clean.projected.taAmount).toBe(0);
+    expect(clean.current.cghs).toBe(0);
+    expect(clean.current.cgegis).toBe(0);
+    expect(clean.current.grossMonthly).toBe(44900 + 28287 + 4000); // 77,187
+    expect(clean.current.netInHandMonthly).toBe(77187 - 7319);     // 69,868
+    expect(clean.projected.netInHandMonthly).toBe(86200 - 8220);   // 77,980
+    expect(clean.netDiffMonthly).toBe(8112);
+
+    const fixedTa = calculate8thCpc(
+      { ...INITIAL_UI_SALARY_INPUT, taInputMode: 'fixed', customTaAmount: 2500 },
+      INITIAL_UI_EIGHTH_OPTIONS
+    );
+    expect(fixedTa.current.taAmount).toBe(2500);
+    expect(fixedTa.projected.taAmount).toBe(2500);
+    expect(fixedTa.current.employeePensionContribution).toBe(7319); // TA excluded from NPS
+  });
 });

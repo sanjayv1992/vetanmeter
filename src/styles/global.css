@@ -1044,7 +1044,256 @@ table.vm-table {
   background: var(--primary-tint);
   font-weight: 800;
   color: var(--primary);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+}
+
+.vm-table tbody tr.row-group-head th {
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-block: 0.4rem;
+  border-block-start: 1px solid var(--border-strong);
+}
+
+/* Compact slip table that fits 360px phones side-by-side without wrapping +/- */
+.vm-table.slip-grid thead th,
+.vm-table.slip-grid tbody td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .vm-table.slip-grid {
+    font-size: 0.78rem;
+  }
+  .vm-table.slip-grid thead th,
+  .vm-table.slip-grid tbody th,
+  .vm-table.slip-grid tbody td {
+    padding: 0.5rem 0.45rem;
+  }
+  .vm-table.slip-grid tbody th {
+    position: static;
+    white-space: normal;
+    line-height: 1.28;
+    min-inline-size: 108px;
+  }
+  .vm-table.slip-grid thead th:first-child {
+    min-inline-size: 108px;
+  }
+  .vm-table.slip-grid tbody td {
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+  .vm-table.slip-grid tbody tr.row-total th,
+  .vm-table.slip-grid tbody tr.row-total td {
+    font-size: 0.84rem;
+  }
+}
+
+/* Prominent 2-Column Side-by-Side Hero Salary Card */
+.salary-hero {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.hero-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.hero-pay-card {
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 0.95rem;
+  display: grid;
+  gap: 0.2rem;
+  box-shadow: var(--shadow-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.hero-pay-card.is-current {
+  background: var(--primary-tint);
+  border-color: var(--primary);
+}
+
+.hero-pay-card.is-projected {
+  background: var(--positive-tint);
+  border-color: var(--positive-border);
+}
+
+.hero-pay-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+.hero-pay-card.is-current .hero-pay-label {
+  color: var(--primary);
+}
+
+.hero-pay-card.is-projected .hero-pay-label {
+  color: var(--positive);
+}
+
+.hero-pay-figure {
+  font-family: var(--font-display);
+  font-size: clamp(1.28rem, 4.2vw, 1.85rem);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.hero-pay-card.is-current .hero-pay-figure {
+  color: var(--primary);
+}
+
+.hero-pay-card.is-projected .hero-pay-figure {
+  color: var(--positive);
+}
+
+.hero-pay-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.hike-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, #15803d 0%, #059669 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.hike-banner strong {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hike-banner-sub {
+  font-size: 0.79rem;
+  font-weight: 600;
+  opacity: 0.95;
+  white-space: nowrap;
+}
+
+/* Optional Deduction Toggle Chips */
+.ded-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ded-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 34px;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ded-chip[aria-pressed="true"] {
+  background: var(--primary-tint);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Collapsible 8th CPC Advanced Projection Settings */
+.proj-details {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.6rem;
+}
+
+.proj-details summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.15rem;
+}
+.proj-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.proj-details[open] .projection-controls {
+  margin-block-start: 0.65rem;
+}
+
+/* Visual NPS 3-Step Equation Strip */
+.nps-equation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.55rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+}
+
+.nps-eq-part {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.nps-eq-part span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.nps-eq-part strong {
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2.2vw, 1.12rem);
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.nps-eq-part.is-minus strong {
+  color: var(--amber);
+}
+
+.nps-eq-part.is-result strong {
+  color: var(--positive);
+}
+
+.nps-eq-op {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-soft);
 }
 
 /* Dedicated NPS / Pension Deposit Summary Card */
@@ -1068,10 +1317,10 @@ table.vm-table {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 1.05rem 1.2rem;
+  padding: 1rem 1.15rem;
   box-shadow: var(--shadow-sm);
   display: grid;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 .pension-head {
@@ -1084,7 +1333,7 @@ table.vm-table {
 
 .pension-head h3 {
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--ink);
   margin: 0;
@@ -1096,32 +1345,35 @@ table.vm-table {
   gap: 0.3rem;
   padding: 0.22rem 0.6rem;
   border-radius: var(--radius-full);
-  background: var(--primary-tint);
-  border: 1px solid var(--border);
-  color: var(--primary);
-  font-size: 0.73rem;
+  background: var(--positive-tint);
+  border: 1px solid var(--positive-border);
+  color: var(--positive);
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
 .pension-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 480px) {
   .pension-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
+  }
+  .pension-stat.is-total {
+    grid-column: 1 / -1;
   }
 }
 
 .pension-stat {
-  padding: 0.7rem 0.8rem;
+  padding: 0.65rem 0.75rem;
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   display: grid;
-  gap: 0.2rem;
+  gap: 0.15rem;
   align-content: start;
 }
 
@@ -1136,17 +1388,18 @@ table.vm-table {
 }
 
 .pension-stat-label {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--ink-muted);
 }
 
 .pension-stat-value {
   font-family: var(--font-display);
-  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-size: clamp(1rem, 1.8vw, 1.2rem);
   font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 
 .pension-stat.is-cut .pension-stat-value {
@@ -1158,9 +1411,9 @@ table.vm-table {
 }
 
 .pension-stat-sub {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--ink-muted);
 }
 
 .pension-compare-bar {
@@ -1168,12 +1421,12 @@ table.vm-table {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.4rem 1rem;
+  gap: 0.35rem 0.85rem;
   padding: 0.55rem 0.8rem;
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   border: 1px dashed var(--border-strong);
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   color: var(--ink);
 }
 

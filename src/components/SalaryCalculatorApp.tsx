@@ -24,6 +24,7 @@ import {
   type HraProjectionMode,
   type PensionScheme,
   type SalaryInput,
+  type TaInputMode,
   type TaProjectionMode,
   type TaxRegime,
 } from '../lib/calculator';
@@ -34,7 +35,7 @@ interface Props {
   initialMode?: 'both' | '7th' | '8th';
 }
 
-const STORAGE_KEY = 'vm-salary-state-v2';
+const STORAGE_KEY = 'vm-salary-state-v3';
 
 const QUICK_ALLOWANCES = [
   { nameEn: 'Medical Allowance', nameHi: 'चिकित्सा भत्ता (Medical)', defaultAmt: 1000 },
@@ -169,6 +170,30 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     }
   };
 
+  const handleTaModeSwitch = (mode: TaInputMode) => {
+    if (mode === 'none') {
+      setInput((prev) => ({
+        ...prev,
+        taInputMode: 'none',
+        taOptedOut: true,
+        higherTptaCity: false,
+      }));
+    } else if (mode === 'fixed') {
+      setInput((prev) => ({
+        ...prev,
+        taInputMode: 'fixed',
+        taOptedOut: false,
+        customTaAmount: prev.customTaAmount && prev.customTaAmount > 0 ? prev.customTaAmount : 1800,
+      }));
+    } else {
+      setInput((prev) => ({
+        ...prev,
+        taInputMode: 'tpta',
+        taOptedOut: false,
+      }));
+    }
+  };
+
   const handleLevelChange = (newLevel: string) => {
     if (newLevel === 'custom') {
       setInput((prev) => ({
@@ -183,7 +208,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
       ...prev,
       level: newLevel,
       cellIndex: Math.min(prev.cellIndex, spec.cells.length),
-      cgegisAmount: CURRENT_RATES.cgegisDefaultByLevel(spec.numericLevel),
+      cgegisAmount: prev.cgegisAmount > 0 ? CURRENT_RATES.cgegisDefaultByLevel(spec.numericLevel) : 0,
       staffCarFixedTa: spec.numericLevel >= 14 ? prev.staffCarFixedTa : false,
     }));
   };
@@ -213,11 +238,11 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
       return (
         `VetanMeter — 8th CPC सैलरी अनुमान (${opts.fitmentFactor.toFixed(2)}x फिटमेंट)\n` +
         `पद/लेवल: ${lvlLabel} | ${cityLabel}\n` +
-        `• अभी (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/माह इन-हैंड\n` +
+        `• अभी (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/माह नेट सैलरी\n` +
         npsLine +
-        `• 8th CPC अनुमान (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/माह इन-हैंड\n` +
+        `• 8th CPC अनुमान (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/माह नेट सैलरी\n` +
         `• अनुमानित बढ़ोतरी: ${formatINR(result.netDiffMonthly, true)}/माह (${formatPct(result.netDiffPct, true)})\n` +
-        `नोट: यह केवल अनुमानित गणना है। अपनी सैलरी चेक करें: https://sanjayv1992.github.io/vetanmeter/`
+        `अपनी सैलरी चेक करें: https://sanjayv1992.github.io/vetanmeter/`
       );
     }
     const npsLineEn =
@@ -227,11 +252,11 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     return (
       `VetanMeter — 8th CPC Salary Estimate (${opts.fitmentFactor.toFixed(2)}x Fitment)\n` +
       `Profile: ${lvlLabel} | ${cityLabel} | ${input.pensionScheme}\n` +
-      `• Current (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/mo in-hand\n` +
+      `• Current (7th CPC, ${input.daPercent}% DA): ${formatINR(result.current.netInHandMonthly)}/mo net in-hand\n` +
       npsLineEn +
-      `• 8th CPC Est. (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/mo in-hand\n` +
+      `• 8th CPC Est. (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/mo net in-hand\n` +
       `• Estimated Hike: ${formatINR(result.netDiffMonthly, true)}/mo (${formatPct(result.netDiffPct, true)})\n` +
-      `Note: Unofficial estimate. Check yours at: https://sanjayv1992.github.io/vetanmeter/`
+      `Check yours at: https://sanjayv1992.github.io/vetanmeter/`
     );
   };
 
@@ -248,15 +273,18 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(buildShareText())}`;
 
   const show8thControls = initialMode !== '7th';
+  const activeTaMode: TaInputMode = input.taInputMode ?? (input.taOptedOut ? 'none' : 'tpta');
+  const defaultCgegis = CURRENT_RATES.cgegisDefaultByLevel(levelSpec.numericLevel);
+  const defaultCghs = CURRENT_RATES.cghsByLevel(levelSpec.numericLevel);
 
   const hraRowLabel =
     result.current.hraIsFixed && result.projected.hraIsFixed
-      ? `${t.rowHra} (${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'})`
+      ? lang === 'hi' ? 'HRA (सीधी राशि)' : 'HRA (Fixed ₹)'
       : result.current.hraIsFixed
-        ? `${t.rowHra} (${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'} → ${result.projected.hraPercent}%)`
+        ? `HRA (${lang === 'hi' ? 'सीधी' : 'Fixed'} → ${result.projected.hraPercent}%)`
         : result.projected.hraIsFixed
-          ? `${t.rowHra} (${result.current.hraPercent}% → ${lang === 'hi' ? 'सीधी राशि' : 'Fixed ₹'})`
-          : `${t.rowHra} (${result.current.hraPercent}% → ${result.projected.hraPercent}%)`;
+          ? `HRA (${result.current.hraPercent}% → ${lang === 'hi' ? 'सीधी' : 'Fixed'})`
+          : `HRA (${result.current.hraPercent}% → ${result.projected.hraPercent}%)`;
 
   const namedAllowanceRows = customAllowances
     .filter((a) => (a.amount || 0) > 0)
@@ -283,36 +311,64 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
   const pensionDedLabel =
     input.pensionScheme === 'OPS_GPF'
       ? lang === 'hi'
-        ? `GPF कटौती (केवल Basic का ${input.gpfPercent}%)`
-        : `GPF Deduction (${input.gpfPercent}% of Basic only)`
+        ? `GPF (Basic ${input.gpfPercent}%)`
+        : `GPF (${input.gpfPercent}% Basic)`
       : lang === 'hi'
-        ? `कर्मचारी ${pensionSchemeShort} कटौती (Basic+DA का 10%)`
-        : `Employee ${pensionSchemeShort} (10% of Basic+DA only)`;
+        ? `${pensionSchemeShort} (Basic+DA 10%)`
+        : `${pensionSchemeShort} (10% Basic+DA)`;
   const employerPctLabel = input.pensionScheme === 'UPS' ? '18.5%' : input.pensionScheme === 'NPS' ? '14%' : '0%';
   const totalPctLabel = input.pensionScheme === 'UPS' ? '28.5%' : input.pensionScheme === 'NPS' ? '24%' : `${input.gpfPercent}%`;
 
-  const comparisonRows: Array<{
+  const showTaRow = result.current.taAmount > 0 || result.projected.taAmount > 0;
+  const showTaxRow =
+    input.includeTaxInInHand &&
+    (result.current.monthlyTaxDeducted > 0 || result.projected.monthlyTaxDeducted > 0);
+  const hasOtherDedBeyondPension =
+    result.current.cghs > 0 ||
+    result.current.cgegis > 0 ||
+    result.current.profTax > 0 ||
+    result.current.otherDeductions > 0 ||
+    showTaxRow;
+
+  type SlipRow = {
     label: string;
     c: number;
     p: number;
     isDed?: boolean;
     kind?: 'section' | 'total' | 'after-nps';
-  }> = [
-    { label: t.rowBasic, c: result.current.basicPay, p: result.projected.basicPay },
-    { label: `${t.rowDa} (${result.current.daPercent}% → ${result.projected.daPercent}%)`, c: result.current.daAmount, p: result.projected.daAmount },
+  };
+
+  const earningsRows: SlipRow[] = [
+    { label: lang === 'hi' ? 'मूल वेतन (Basic)' : 'Basic Pay', c: result.current.basicPay, p: result.projected.basicPay },
+    {
+      label: lang === 'hi'
+        ? `DA (${result.current.daPercent}%→${result.projected.daPercent}%)`
+        : `DA (${result.current.daPercent}%→${result.projected.daPercent}%)`,
+      c: result.current.daAmount,
+      p: result.projected.daAmount,
+    },
     { label: hraRowLabel, c: result.current.hraAmount, p: result.projected.hraAmount },
-    { label: t.rowTa, c: result.current.taAmount, p: result.projected.taAmount },
+    ...(showTaRow
+      ? [{ label: activeTaMode === 'fixed' ? (lang === 'hi' ? 'TA (सीधी राशि)' : 'TA (Fixed ₹)') : 'TA', c: result.current.taAmount, p: result.projected.taAmount }]
+      : []),
     ...namedAllowanceRows,
-    { label: t.rowGross, c: result.current.grossMonthly, p: result.projected.grossMonthly, kind: 'section' as const },
+    { label: lang === 'hi' ? 'कुल कमाई (Gross)' : 'Gross Salary', c: result.current.grossMonthly, p: result.projected.grossMonthly, kind: 'section' },
+  ];
+
+  const deductionRows: SlipRow[] = [
     { label: pensionDedLabel, c: -result.current.employeePensionContribution, p: -result.projected.employeePensionContribution, isDed: true },
-    { label: t.rowAfterPension, c: result.current.salaryAfterPension, p: result.projected.salaryAfterPension, kind: 'after-nps' as const },
-    ...(input.includeCghs ? [{ label: t.rowCghs, c: -result.current.cghs, p: -result.projected.cghs, isDed: true }] : []),
-    ...(result.current.cgegis > 0 ? [{ label: t.rowCgegis, c: -result.current.cgegis, p: -result.projected.cgegis, isDed: true }] : []),
-    ...(result.current.profTax > 0 ? [{ label: t.rowProfTax, c: -result.current.profTax, p: -result.projected.profTax, isDed: true }] : []),
-    ...(result.current.otherDeductions > 0 ? [{ label: t.rowOtherDed, c: -result.current.otherDeductions, p: -result.projected.otherDeductions, isDed: true }] : []),
-    ...(input.includeTaxInInHand ? [{ label: `${t.rowTax} (${input.taxRegime})`, c: -result.current.monthlyTaxDeducted, p: -result.projected.monthlyTaxDeducted, isDed: true }] : []),
-    { label: t.rowTotalDed, c: -result.current.totalDeductions, p: -result.projected.totalDeductions, isDed: true, kind: 'section' as const },
-    { label: t.rowNet, c: result.current.netInHandMonthly, p: result.projected.netInHandMonthly, kind: 'total' as const },
+    ...(hasOtherDedBeyondPension
+      ? [{ label: lang === 'hi' ? `${pensionSchemeShort} के बाद वेतन` : `After ${pensionSchemeShort}`, c: result.current.salaryAfterPension, p: result.projected.salaryAfterPension, kind: 'after-nps' as const }]
+      : []),
+    ...(result.current.cghs > 0 ? [{ label: 'CGHS', c: -result.current.cghs, p: -result.projected.cghs, isDed: true }] : []),
+    ...(result.current.cgegis > 0 ? [{ label: 'CGEGIS', c: -result.current.cgegis, p: -result.projected.cgegis, isDed: true }] : []),
+    ...(result.current.profTax > 0 ? [{ label: lang === 'hi' ? 'प्रो. टैक्स (PT)' : 'Prof. Tax', c: -result.current.profTax, p: -result.projected.profTax, isDed: true }] : []),
+    ...(result.current.otherDeductions > 0 ? [{ label: lang === 'hi' ? 'अन्य कटौती' : 'Other Ded.', c: -result.current.otherDeductions, p: -result.projected.otherDeductions, isDed: true }] : []),
+    ...(showTaxRow ? [{ label: `TDS (${input.taxRegime})`, c: -result.current.monthlyTaxDeducted, p: -result.projected.monthlyTaxDeducted, isDed: true }] : []),
+    ...(hasOtherDedBeyondPension
+      ? [{ label: lang === 'hi' ? 'कुल कटौती' : 'Total Ded.', c: -result.current.totalDeductions, p: -result.projected.totalDeductions, isDed: true, kind: 'section' as const }]
+      : []),
+    { label: lang === 'hi' ? 'हाथ में नेट सैलरी' : 'Net In-Hand Pay', c: result.current.netInHandMonthly, p: result.projected.netInHandMonthly, kind: 'total' },
   ];
 
   const showBonusRow = input.pensionScheme !== 'OPS_GPF';
@@ -596,17 +652,87 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
               )}
             </div>
 
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={input.higherTptaCity}
-                onChange={(e) => updateInput('higherTptaCity', e.target.checked)}
-              />
-              <span>{t.higherTpta}</span>
-            </label>
-            <p className="field-hint" style={{ marginBlockStart: '-0.55rem' }}>
-              {HIGHER_TPTA_CITIES.slice(0, 6).join(', ')}, +{HIGHER_TPTA_CITIES.length - 6} more
-            </p>
+            {/* Explicit TA Box: OFF (₹0) by default — only added when user chooses */}
+            <div className="hra-box">
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span className="field-label">{t.taBoxLabel}</span>
+                <div className="segmented" role="group" aria-label="TA input mode" style={{ minInlineSize: '215px' }}>
+                  <button
+                    type="button"
+                    aria-pressed={activeTaMode === 'none'}
+                    onClick={() => handleTaModeSwitch('none')}
+                  >
+                    {t.taModeNone}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeTaMode === 'fixed'}
+                    onClick={() => handleTaModeSwitch('fixed')}
+                  >
+                    {t.taModeFixed}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeTaMode === 'tpta'}
+                    onClick={() => handleTaModeSwitch('tpta')}
+                  >
+                    {t.taModeAuto}
+                  </button>
+                </div>
+              </div>
+
+              {activeTaMode === 'none' && (
+                <p className="field-hint">{t.taNoneHint}</p>
+              )}
+
+              {activeTaMode === 'fixed' && (
+                <div className="field">
+                  <label htmlFor="vm-custom-ta-amt" className="sr-only">{t.taBoxLabel}</label>
+                  <input
+                    id="vm-custom-ta-amt"
+                    type="number"
+                    min={0}
+                    max={100000}
+                    step={100}
+                    placeholder="e.g. 1800, 3600"
+                    value={input.customTaAmount ?? 0}
+                    onChange={(e) =>
+                      updateInput('customTaAmount', Math.max(0, Number(e.target.value) || 0))
+                    }
+                  />
+                  <div className="preset-chips" style={{ marginBlock: '0.15rem 0' }}>
+                    {[900, 1800, 2500, 3600, 5000].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className="chip tabular"
+                        aria-pressed={(input.customTaAmount ?? 0) === amt}
+                        onClick={() => updateInput('customTaAmount', amt)}
+                      >
+                        {formatINR(amt)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="field-hint">{t.taFixedHint}</p>
+                </div>
+              )}
+
+              {activeTaMode === 'tpta' && (
+                <div className="field">
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={input.higherTptaCity}
+                      onChange={(e) => updateInput('higherTptaCity', e.target.checked)}
+                    />
+                    <span>{t.higherTpta}</span>
+                  </label>
+                  <p className="field-hint tabular">
+                    TA = {formatINR(result.current.taAmount)}/{lang === 'hi' ? 'माह' : 'mo'} · {HIGHER_TPTA_CITIES.slice(0, 5).join(', ')}, +{HIGHER_TPTA_CITIES.length - 5}
+                  </p>
+                </div>
+              )}
+            </div>
 
             <div className="field">
               <span className="field-label">{t.pensionScheme}</span>
@@ -644,6 +770,40 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                 <span style={{ color: 'var(--positive)', fontWeight: 600 }}>
                   ✓ {t.npsExcludedHint}
                 </span>
+              </div>
+            </div>
+
+            {/* Visible Optional Deductions Toggles (no hidden CGHS/CGEGIS cuts!) */}
+            <div className="field">
+              <span className="field-label">{t.optionalDedLabel}</span>
+              <div className="ded-chips" role="group" aria-label="Optional deductions">
+                <button
+                  type="button"
+                  className="ded-chip tabular"
+                  aria-pressed={input.includeCghs}
+                  onClick={() => updateInput('includeCghs', !input.includeCghs)}
+                >
+                  {input.includeCghs ? '✓ ' : '+ '}CGHS ({formatINR(defaultCghs)})
+                </button>
+                <button
+                  type="button"
+                  className="ded-chip tabular"
+                  aria-pressed={input.cgegisAmount > 0}
+                  onClick={() =>
+                    updateInput('cgegisAmount', input.cgegisAmount > 0 ? 0 : defaultCgegis)
+                  }
+                >
+                  {input.cgegisAmount > 0 ? '✓ ' : '+ '}CGEGIS ({formatINR(defaultCgegis)})
+                </button>
+                <button
+                  type="button"
+                  className="ded-chip"
+                  aria-pressed={input.includeTaxInInHand}
+                  onClick={() => updateInput('includeTaxInInHand', !input.includeTaxInInHand)}
+                >
+                  {input.includeTaxInInHand ? '✓ ' : '+ '}
+                  {lang === 'hi' ? 'टैक्स (TDS)' : 'Tax (TDS)'}
+                </button>
               </div>
             </div>
 
@@ -792,13 +952,71 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Fitment Control + Live Results */}
+        {/* RIGHT COLUMN: Hero Answers → Fitment Slider → Visual NPS Equation → Grouped Slip */}
         <div className="results-stack">
+          {/* 1. Prominent 2-Column Side-by-Side Hero Salary Block */}
+          <div className="salary-hero" aria-live="polite">
+            <div className="hero-pay-grid">
+              <div className="hero-pay-card is-current">
+                <span className="hero-pay-label">
+                  {lang === 'hi' ? `अभी नेट सैलरी (${pensionSchemeShort} काटकर)` : `Current Net (After ${pensionSchemeShort})`}
+                </span>
+                <span className="hero-pay-figure tabular">{formatINR(result.current.netInHandMonthly)}</span>
+                <span className="hero-pay-sub tabular">
+                  Gross {formatINR(result.current.grossMonthly)} − {pensionSchemeShort} {formatINR(result.current.employeePensionContribution)}
+                </span>
+              </div>
+
+              <div className="hero-pay-card is-projected">
+                <span className="hero-pay-label">
+                  {show8thControls
+                    ? lang === 'hi'
+                      ? `8th CPC नई नेट (${opts.fitmentFactor.toFixed(2)}×)`
+                      : `8th CPC Net (${opts.fitmentFactor.toFixed(2)}×)`
+                    : lang === 'hi'
+                      ? 'कुल मासिक कमाई (Gross)'
+                      : 'Gross Monthly Pay'}
+                </span>
+                <span className="hero-pay-figure tabular">
+                  {formatINR(show8thControls ? result.projected.netInHandMonthly : result.current.grossMonthly)}
+                </span>
+                <span className="hero-pay-sub tabular">
+                  {formatINR(show8thControls ? result.projected.netInHandAnnual : result.current.grossAnnual)} {t.perYear}
+                </span>
+              </div>
+            </div>
+
+            {show8thControls ? (
+              <div className="hike-banner tabular">
+                <span>
+                  {lang === 'hi' ? 'अनुमानित मासिक बढ़ोतरी: ' : 'Est. Monthly Hike: '}
+                  <strong>{formatINR(result.netDiffMonthly, true)}</strong> ({formatPct(result.netDiffPct, true)})
+                </span>
+                <span className="hike-banner-sub">
+                  {formatINR(result.netDiffAnnual, true)} {t.perYear}
+                </span>
+              </div>
+            ) : (
+              input.pensionScheme !== 'OPS_GPF' && (
+                <div className="hike-banner tabular" style={{ background: 'linear-gradient(90deg, #173463 0%, #2563eb 100%)' }}>
+                  <span>
+                    {lang === 'hi' ? `हर माह ${pensionSchemeShort} खाते में जमा: ` : `Monthly ${pensionSchemeShort} Deposit: `}
+                    <strong>{formatINR(result.current.totalPensionDepositMonthly)}</strong> ({totalPctLabel})
+                  </span>
+                  <span className="hike-banner-sub">
+                    {formatINR(result.current.totalPensionDepositAnnual)} {t.perYear}
+                  </span>
+                </div>
+              )
+            )}
+          </div>
+
+          {/* 2. Compact Fitment Factor Slider + Collapsible Rules */}
           {show8thControls && (
             <section className="fitment-box" aria-labelledby="fitment-heading">
               <div className="fitment-head">
                 <div>
-                  <h2 id="fitment-heading" style={{ fontSize: '1.15rem' }}>{t.fitmentTitle}</h2>
+                  <h2 id="fitment-heading" style={{ fontSize: '1.08rem' }}>{t.fitmentTitle}</h2>
                   <p className="field-hint">{t.fitmentSubtitle}</p>
                 </div>
                 <output htmlFor="vm-fitment-slider" className="fitment-value tabular">
@@ -824,207 +1042,195 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                 }
               />
 
-              <div className="preset-chips" role="group" aria-label="Fitment factor presets">
-                {FITMENT_PRESETS.map((preset) => (
-                  <button
-                    key={preset.factor}
-                    type="button"
-                    className="chip tabular"
-                    aria-pressed={Math.abs(opts.fitmentFactor - preset.factor) < 0.005}
-                    title={lang === 'hi' ? preset.noteHi : preset.noteEn}
-                    onClick={() => setOpts((prev) => ({ ...prev, fitmentFactor: preset.factor }))}
-                  >
-                    {preset.labelEn}
-                  </button>
-                ))}
+              <div className="preset-chips" role="group" aria-label="Fitment factor presets" style={{ marginBlockEnd: '0.65rem' }}>
+                {FITMENT_PRESETS.map((preset) => {
+                  const tag =
+                    Math.abs(preset.factor - 1.92) < 0.005
+                      ? lang === 'hi' ? ' कम' : ' Min'
+                      : Math.abs(preset.factor - 2.28) < 0.005
+                        ? lang === 'hi' ? ' औसत' : ' Mid'
+                        : Math.abs(preset.factor - 2.86) < 0.005
+                          ? lang === 'hi' ? ' ज़्यादा' : ' High'
+                          : '';
+                  return (
+                    <button
+                      key={preset.factor}
+                      type="button"
+                      className="chip tabular"
+                      aria-pressed={Math.abs(opts.fitmentFactor - preset.factor) < 0.005}
+                      title={lang === 'hi' ? preset.noteHi : preset.noteEn}
+                      onClick={() => setOpts((prev) => ({ ...prev, fitmentFactor: preset.factor }))}
+                    >
+                      {preset.labelEn}{tag}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="projection-controls">
-                <div className="field">
-                  <label htmlFor="vm-da-mode">{t.daResetLabel}</label>
-                  <select
-                    id="vm-da-mode"
-                    value={daMode}
-                    onChange={(e) => {
-                      const mode = e.target.value as 'reset' | 'custom';
-                      setDaMode(mode);
-                      setOpts((prev) => ({
-                        ...prev,
-                        projectedDaPercent: mode === 'reset' ? 0 : input.daPercent,
-                      }));
-                    }}
-                  >
-                    <option value="reset">{t.daResetStandard}</option>
-                    <option value="custom">{t.daResetSeparate}</option>
-                  </select>
-                </div>
-
-                {daMode === 'custom' && (
+              <details className="proj-details">
+                <summary>
+                  <span>
+                    {lang === 'hi'
+                      ? '8th CPC नियम बदलें (DA / HRA / TA / राउंडिंग)'
+                      : 'Customize 8th CPC Rules (DA / HRA / TA / Rounding)'}
+                  </span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
+                <div className="projection-controls">
                   <div className="field">
-                    <label htmlFor="vm-proj-da">{t.projectedDa}</label>
-                    <input
-                      id="vm-proj-da"
-                      type="number"
-                      min={0}
-                      max={150}
-                      value={opts.projectedDaPercent}
-                      onChange={(e) =>
+                    <label htmlFor="vm-da-mode">{t.daResetLabel}</label>
+                    <select
+                      id="vm-da-mode"
+                      value={daMode}
+                      onChange={(e) => {
+                        const mode = e.target.value as 'reset' | 'custom';
+                        setDaMode(mode);
                         setOpts((prev) => ({
                           ...prev,
-                          projectedDaPercent: Math.max(0, Number(e.target.value) || 0),
-                        }))
-                      }
-                    />
+                          projectedDaPercent: mode === 'reset' ? 0 : input.daPercent,
+                        }));
+                      }}
+                    >
+                      <option value="reset">{t.daResetStandard}</option>
+                      <option value="custom">{t.daResetSeparate}</option>
+                    </select>
                   </div>
-                )}
 
-                <div className="field">
-                  <label htmlFor="vm-hra-mode">{t.hraProjection}</label>
-                  <select
-                    id="vm-hra-mode"
-                    value={opts.hraMode}
-                    onChange={(e) =>
-                      setOpts((prev) => ({ ...prev, hraMode: e.target.value as HraProjectionMode }))
-                    }
-                  >
-                    <option value="RESET_24_16_8">{t.hraReset24168}</option>
-                    <option value="KEEP_30_20_10">{t.hraKeep302010}</option>
-                    <option value="KEEP_CURRENT_AMOUNT">{t.hraKeepCurrentAmt}</option>
-                    <option value="CUSTOM">{t.hraCustom}</option>
-                  </select>
-                </div>
+                  {daMode === 'custom' && (
+                    <div className="field">
+                      <label htmlFor="vm-proj-da">{t.projectedDa}</label>
+                      <input
+                        id="vm-proj-da"
+                        type="number"
+                        min={0}
+                        max={150}
+                        value={opts.projectedDaPercent}
+                        onChange={(e) =>
+                          setOpts((prev) => ({
+                            ...prev,
+                            projectedDaPercent: Math.max(0, Number(e.target.value) || 0),
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
 
-                {opts.hraMode === 'CUSTOM' && (
                   <div className="field">
-                    <label htmlFor="vm-custom-hra">Custom HRA (%)</label>
-                    <input
-                      id="vm-custom-hra"
-                      type="number"
-                      min={0}
-                      max={60}
-                      value={opts.customHraPercent ?? 24}
+                    <label htmlFor="vm-hra-mode">{t.hraProjection}</label>
+                    <select
+                      id="vm-hra-mode"
+                      value={opts.hraMode}
                       onChange={(e) =>
-                        setOpts((prev) => ({
-                          ...prev,
-                          customHraPercent: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
-                        }))
+                        setOpts((prev) => ({ ...prev, hraMode: e.target.value as HraProjectionMode }))
+                      }
+                    >
+                      <option value="RESET_24_16_8">{t.hraReset24168}</option>
+                      <option value="KEEP_30_20_10">{t.hraKeep302010}</option>
+                      <option value="KEEP_CURRENT_AMOUNT">{t.hraKeepCurrentAmt}</option>
+                      <option value="CUSTOM">{t.hraCustom}</option>
+                    </select>
+                  </div>
+
+                  {opts.hraMode === 'CUSTOM' && (
+                    <div className="field">
+                      <label htmlFor="vm-custom-hra">Custom HRA (%)</label>
+                      <input
+                        id="vm-custom-hra"
+                        type="number"
+                        min={0}
+                        max={60}
+                        value={opts.customHraPercent ?? 24}
+                        onChange={(e) =>
+                          setOpts((prev) => ({
+                            ...prev,
+                            customHraPercent: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
+                          }))
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <div className="field">
+                    <label htmlFor="vm-ta-mode">{t.taProjection}</label>
+                    <select
+                      id="vm-ta-mode"
+                      value={opts.taMode}
+                      onChange={(e) =>
+                        setOpts((prev) => ({ ...prev, taMode: e.target.value as TaProjectionMode }))
+                      }
+                    >
+                      <option value="KEEP_7TH_BASE">{t.taKeep7th}</option>
+                      <option value="SCALE_BY_FACTOR">{t.taScale}</option>
+                    </select>
+                  </div>
+
+                  <label className="check-row" style={{ alignSelf: 'end' }}>
+                    <input
+                      type="checkbox"
+                      checked={opts.roundBasicTo100}
+                      onChange={(e) =>
+                        setOpts((prev) => ({ ...prev, roundBasicTo100: e.target.checked }))
                       }
                     />
-                  </div>
-                )}
-
-                <div className="field">
-                  <label htmlFor="vm-ta-mode">{t.taProjection}</label>
-                  <select
-                    id="vm-ta-mode"
-                    value={opts.taMode}
-                    onChange={(e) =>
-                      setOpts((prev) => ({ ...prev, taMode: e.target.value as TaProjectionMode }))
-                    }
-                  >
-                    <option value="KEEP_7TH_BASE">{t.taKeep7th}</option>
-                    <option value="SCALE_BY_FACTOR">{t.taScale}</option>
-                  </select>
+                    <span>{t.round100}</span>
+                  </label>
                 </div>
-
-                <label className="check-row" style={{ alignSelf: 'end' }}>
-                  <input
-                    type="checkbox"
-                    checked={opts.roundBasicTo100}
-                    onChange={(e) =>
-                      setOpts((prev) => ({ ...prev, roundBasicTo100: e.target.checked }))
-                    }
-                  />
-                  <span>{t.round100}</span>
-                </label>
-              </div>
+              </details>
             </section>
           )}
 
-          {/* KPI Summary Cards */}
-          <div className="kpi-grid">
-            <div className="kpi-card">
-              <span className="kpi-label">{t.kpiCurrent}</span>
-              <span className="kpi-figure tabular">{formatINR(result.current.netInHandMonthly)}</span>
-              <span className="kpi-sub tabular">
-                {formatINR(result.current.netInHandAnnual)} {t.perYear}
-              </span>
-            </div>
-
-            <div className="kpi-card">
-              <span className="kpi-label">{show8thControls ? t.kpiProjected : `${t.rowGross} (7th CPC)`}</span>
-              <span className="kpi-figure tabular">
-                {formatINR(show8thControls ? result.projected.netInHandMonthly : result.current.grossMonthly)}
-              </span>
-              <span className="kpi-sub tabular">
-                {formatINR(show8thControls ? result.projected.netInHandAnnual : result.current.grossAnnual)} {t.perYear}
-              </span>
-            </div>
-
-            <div className="kpi-card kpi-highlight">
-              <span className="kpi-label">{show8thControls ? t.kpiHike : t.rowEmployerBonus}</span>
-              <span className="kpi-figure tabular">
-                {show8thControls
-                  ? formatINR(result.netDiffMonthly, true)
-                  : formatINR(result.current.employerPensionContribution, true)}
-              </span>
-              <span className="kpi-sub tabular">
-                {show8thControls
-                  ? `${formatPct(result.netDiffPct, true)} · ${formatINR(result.netDiffAnnual, true)} ${t.perYear}`
-                  : `${input.pensionScheme} (${input.pensionScheme === 'UPS' ? '18.5%' : input.pensionScheme === 'NPS' ? '14%' : '0%'})`}
-              </span>
-            </div>
-          </div>
-
-          {/* Dedicated NPS / Pension Deduction & Total Corpus Card */}
+          {/* 3. Visual 3-Step NPS / Pension Deduction & Total Corpus Card */}
           <section className="pension-card" aria-labelledby="pension-card-heading">
             <div className="pension-head">
               <h3 id="pension-card-heading">
                 {input.pensionScheme === 'OPS_GPF'
                   ? lang === 'hi'
-                    ? 'GPF कटौती और मासिक जमा राशि (7th CPC)'
-                    : 'GPF Deduction & Monthly Deposit (7th CPC)'
-                  : `${pensionSchemeShort} — ${t.npsCardTitle}`}
+                    ? 'GPF कटौती और जमा हिसाब (7th CPC)'
+                    : 'GPF Deduction & Deposit (7th CPC)'
+                  : `${pensionSchemeShort} — ${lang === 'hi' ? 'कटौती और खाते में कुल जमा' : 'Cut & Total Monthly Deposit'}`}
               </h3>
               <span className="pension-badge">
-                {input.pensionScheme === 'OPS_GPF'
-                  ? lang === 'hi'
-                    ? 'केवल Basic Pay · भत्तों से नहीं'
-                    : 'Only Basic Pay · Not on Allowances'
+                ✓ {input.pensionScheme === 'OPS_GPF'
+                  ? lang === 'hi' ? 'केवल Basic · भत्तों से नहीं' : 'Basic only · No allowances'
                   : t.npsRuleBadge}
               </span>
             </div>
 
-            <div className="pension-grid">
-              <div className="pension-stat">
-                <span className="pension-stat-label">
-                  {input.pensionScheme === 'OPS_GPF'
-                    ? lang === 'hi'
-                      ? 'GPF गणना आधार (Basic)'
-                      : 'GPF Base (Basic Pay)'
-                    : t.npsBaseLabel}
-                </span>
-                <span className="pension-stat-value tabular">{formatINR(result.current.pensionBase)}</span>
-                <span className="pension-stat-sub tabular">
-                  {input.pensionScheme === 'OPS_GPF'
-                    ? lang === 'hi' ? 'DA / HRA / भत्ते बाहर' : 'DA / HRA / Allow. excl.'
-                    : `${formatINR(result.current.basicPay)} + ${formatINR(result.current.daAmount)}`}
-                </span>
+            {/* Big Readable 3-Step Equation */}
+            <div className="nps-equation-bar tabular">
+              <div className="nps-eq-part">
+                <span>{lang === 'hi' ? 'कुल कमाई (Gross)' : 'Gross Salary'}</span>
+                <strong>{formatINR(result.current.grossMonthly)}</strong>
               </div>
+              <span className="nps-eq-op" aria-hidden="true">−</span>
+              <div className="nps-eq-part is-minus">
+                <span>
+                  {input.pensionScheme === 'OPS_GPF'
+                    ? `GPF (${input.gpfPercent}%)`
+                    : `${pensionSchemeShort} (10% Basic+DA)`}
+                </span>
+                <strong>{formatINR(result.current.employeePensionContribution)}</strong>
+              </div>
+              <span className="nps-eq-op" aria-hidden="true">=</span>
+              <div className="nps-eq-part is-result">
+                <span>{lang === 'hi' ? `${pensionSchemeShort} काटकर वेतन` : `After ${pensionSchemeShort}`}</span>
+                <strong>{formatINR(result.current.salaryAfterPension)}</strong>
+              </div>
+            </div>
 
+            <div className="pension-grid">
               <div className="pension-stat is-cut">
                 <span className="pension-stat-label">
                   {input.pensionScheme === 'OPS_GPF'
-                    ? lang === 'hi'
-                      ? `आपकी GPF कटौती (${input.gpfPercent}%)`
-                      : `Your GPF Cut (${input.gpfPercent}%)`
+                    ? lang === 'hi' ? `आपकी कटौती (${input.gpfPercent}%)` : `Your Cut (${input.gpfPercent}%)`
                     : t.npsEmpLabel}
                 </span>
                 <span className="pension-stat-value tabular">
                   −{formatINR(result.current.employeePensionContribution)}
                 </span>
                 <span className="pension-stat-sub tabular">
-                  {t.npsAfterCutLabel}: {formatINR(result.current.salaryAfterPension)}
+                  {lang === 'hi' ? 'आधार: ' : 'Base: '}
+                  {formatINR(result.current.pensionBase)}
                 </span>
               </div>
 
@@ -1037,8 +1243,8 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                 </span>
                 <span className="pension-stat-sub">
                   {input.pensionScheme === 'OPS_GPF'
-                    ? lang === 'hi' ? 'OPS में अलग से पेंशन' : 'Assured OPS pension'
-                    : lang === 'hi' ? 'सैलरी स्लिप से अलग' : 'Added outside slip'}
+                    ? lang === 'hi' ? 'OPS पेंशन अलग से' : 'Assured OPS'
+                    : lang === 'hi' ? 'स्लिप से अलग योगदान' : 'Outside slip'}
                 </span>
               </div>
 
@@ -1060,28 +1266,18 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                 <span>
                   <strong>8th CPC ({opts.fitmentFactor.toFixed(2)}×):</strong>{' '}
                   {lang === 'hi'
-                    ? `कटौती −${formatINR(result.projected.employeePensionContribution)} · कटौती के बाद वेतन ${formatINR(result.projected.salaryAfterPension)}`
+                    ? `कटौती −${formatINR(result.projected.employeePensionContribution)} · ${pensionSchemeShort} के बाद ${formatINR(result.projected.salaryAfterPension)}`
                     : `Cut −${formatINR(result.projected.employeePensionContribution)} · After Cut ${formatINR(result.projected.salaryAfterPension)}`}
                 </span>
-                <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
-                  {lang === 'hi' ? 'कुल मासिक जमा: ' : 'Total Deposit: '}
+                <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {lang === 'hi' ? 'कुल जमा: ' : 'Total: '}
                   {formatINR(result.projected.totalPensionDepositMonthly)}/{lang === 'hi' ? 'माह' : 'mo'}
-                  {input.pensionScheme !== 'OPS_GPF' &&
-                    ` (${lang === 'hi' ? 'सरकार ' : 'Govt '}+${formatINR(result.projected.employerPensionContribution)})`}
                 </span>
               </div>
             )}
-
-            <p className="field-hint" style={{ margin: 0 }}>
-              {input.pensionScheme === 'OPS_GPF'
-                ? lang === 'hi'
-                  ? 'GPF कटौती केवल Basic Pay पर होती है (DA, HRA, TA व अन्य भत्ते इसमें शामिल नहीं हैं)।'
-                  : 'GPF deduction is calculated strictly on Basic Pay only (DA, HRA, TA & Other Allowances excluded).'
-                : t.npsFormulaNote}
-            </p>
           </section>
 
-          {/* Action Buttons */}
+          {/* 4. Action Buttons */}
           <div className="action-bar no-print">
             <a
               className="btn btn-whatsapp"
@@ -1102,48 +1298,77 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
             </button>
           </div>
 
-          {/* Key Reality-Check Insight */}
+          {/* 5. Punchy Plain-Language Math Breakdown */}
           {show8thControls && (
-            <div className="insight-box">
+            <div className="insight-box tabular">
               <Info size={18} aria-hidden="true" />
               <div>
-                <strong>{t.insightTitle}:</strong>{' '}
+                <strong>{lang === 'hi' ? 'बढ़ोतरी का सीधा गणित:' : 'Simple Hike Math:'}</strong>{' '}
                 {lang === 'hi' ? (
                   <span>
-                    {opts.fitmentFactor.toFixed(2)}× फिटमेंट फैक्टर से आपका मूल वेतन{' '}
-                    <strong>{formatPct(result.basicDiffPct, true)}</strong> बढ़ता है, लेकिन DA ({input.daPercent}% → {opts.projectedDaPercent}%)
-                    मर्ज होकर रीसेट होने और इनकम टैक्स बढ़ने से वास्तविक इन-हैंड बढ़ोतरी{' '}
-                    <strong>{formatPct(result.netDiffPct, true)} ({formatINR(result.netDiffMonthly, true)}/माह)</strong>{' '}
-                    होती है। सकल वेतन (Pre-tax Gross) में <strong>{formatPct(result.grossDiffPct, true)}</strong> की वृद्धि होती है।
+                    Basic <strong>{formatINR(result.basicDiff, true)}</strong>{' '}
+                    − DA मर्जर <strong>{formatINR(result.current.daAmount - result.projected.daAmount)}</strong>
+                    {showTaRow && result.projected.taAmount - result.current.taAmount !== 0 && (
+                      <> · TA <strong>{formatINR(result.projected.taAmount - result.current.taAmount, true)}</strong></>
+                    )}{' '}
+                    · {pensionSchemeShort} <strong>{formatINR(result.current.employeePensionContribution - result.projected.employeePensionContribution, true)}</strong>
+                    {showTaxRow && result.projected.monthlyTaxDeducted - result.current.monthlyTaxDeducted !== 0 && (
+                      <> · TDS <strong>{formatINR(result.current.monthlyTaxDeducted - result.projected.monthlyTaxDeducted, true)}</strong></>
+                    )}{' '}
+                    = <strong>{formatINR(result.netDiffMonthly, true)}/माह ({formatPct(result.netDiffPct, true)})</strong>
                   </span>
                 ) : (
                   <span>
-                    A {opts.fitmentFactor.toFixed(2)}× fitment factor raises your Basic Pay by{' '}
-                    <strong>{formatPct(result.basicDiffPct, true)}</strong>, but because DA resets ({input.daPercent}% → {opts.projectedDaPercent}%)
-                    and TDS may rise, real in-hand pay jumps{' '}
-                    <strong>{formatPct(result.netDiffPct, true)} ({formatINR(result.netDiffMonthly, true)}/month)</strong>{' '}
-                    (Gross pre-tax: <strong>{formatPct(result.grossDiffPct, true)}</strong>).
+                    Basic <strong>{formatINR(result.basicDiff, true)}</strong>{' '}
+                    − DA reset <strong>{formatINR(result.current.daAmount - result.projected.daAmount)}</strong>
+                    {showTaRow && result.projected.taAmount - result.current.taAmount !== 0 && (
+                      <> · TA <strong>{formatINR(result.projected.taAmount - result.current.taAmount, true)}</strong></>
+                    )}{' '}
+                    · {pensionSchemeShort} <strong>{formatINR(result.current.employeePensionContribution - result.projected.employeePensionContribution, true)}</strong>
+                    {showTaxRow && result.projected.monthlyTaxDeducted - result.current.monthlyTaxDeducted !== 0 && (
+                      <> · TDS <strong>{formatINR(result.current.monthlyTaxDeducted - result.projected.monthlyTaxDeducted, true)}</strong></>
+                    )}{' '}
+                    = <strong>{formatINR(result.netDiffMonthly, true)}/mo ({formatPct(result.netDiffPct, true)})</strong>
                   </span>
                 )}
               </div>
             </div>
           )}
 
-          {/* Side-by-Side Comparison Table */}
+          {/* 6. Grouped 3-Section Side-by-Side Slip Table (No +/- line breaks!) */}
           <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
             <div tabIndex={0} role="region" aria-labelledby="salary-breakdown-caption" className="table-wrapper" style={{ border: 0 }}>
-              <table className="vm-table stack-mobile">
+              <table className="vm-table slip-grid">
                 <caption id="salary-breakdown-caption">{t.breakdownTitle}</caption>
                 <thead>
                   <tr>
                     <th scope="col">{t.colComponent}</th>
-                    <th scope="col">{t.col7th}</th>
-                    {show8thControls && <th scope="col">{t.col8th}</th>}
-                    {show8thControls && <th scope="col">{t.colChange}</th>}
+                    <th scope="col">{lang === 'hi' ? '7th' : '7th'}</th>
+                    {show8thControls && <th scope="col">{lang === 'hi' ? '8th' : '8th'}</th>}
+                    {show8thControls && <th scope="col">{lang === 'hi' ? 'अंतर' : 'Diff'}</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {comparisonRows.map((row) => {
+                  <tr className="row-group-head">
+                    <th colSpan={show8thControls ? 4 : 2} scope="colgroup">1. {t.secEarnings}</th>
+                  </tr>
+                  {earningsRows.map((row) => {
+                    const diff = row.p - row.c;
+                    const diffCls = diff > 0 ? 'delta-pos' : diff < 0 ? 'delta-neg' : 'delta-zero';
+                    return (
+                      <tr key={row.label} className={row.kind === 'section' ? 'row-section' : undefined}>
+                        <th scope="row">{row.label}</th>
+                        <td>{formatINR(row.c)}</td>
+                        {show8thControls && <td>{formatINR(row.p)}</td>}
+                        {show8thControls && <td className={diffCls}>{formatINR(diff, true)}</td>}
+                      </tr>
+                    );
+                  })}
+
+                  <tr className="row-group-head">
+                    <th colSpan={show8thControls ? 4 : 2} scope="colgroup">2. {t.secDeductions}</th>
+                  </tr>
+                  {deductionRows.map((row) => {
                     const diff = row.p - row.c;
                     const diffCls =
                       row.isDed
@@ -1160,28 +1385,26 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                     return (
                       <tr key={row.label} className={trClass}>
                         <th scope="row">{row.label}</th>
-                        <td data-label={t.col7th}>{formatINR(row.c)}</td>
-                        {show8thControls && <td data-label={t.col8th}>{formatINR(row.p)}</td>}
-                        {show8thControls && (
-                          <td data-label={t.colChange} className={diffCls}>
-                            {formatINR(diff, true)}
-                          </td>
-                        )}
+                        <td>{formatINR(row.c)}</td>
+                        {show8thControls && <td>{formatINR(row.p)}</td>}
+                        {show8thControls && <td className={diffCls}>{formatINR(diff, true)}</td>}
                       </tr>
                     );
                   })}
+
                   {showBonusRow && (
                     <>
+                      <tr className="row-group-head">
+                        <th colSpan={show8thControls ? 4 : 2} scope="colgroup">3. {t.secRetirement}</th>
+                      </tr>
                       <tr className="row-bonus">
                         <th scope="row">
-                          {t.rowEmployerBonus} ({employerPctLabel})
+                          {lang === 'hi' ? `सरकारी ${pensionSchemeShort} (${employerPctLabel})` : `Govt ${pensionSchemeShort} (${employerPctLabel})`}
                         </th>
-                        <td data-label={t.col7th}>{formatINR(result.current.employerPensionContribution)}</td>
+                        <td>{formatINR(result.current.employerPensionContribution)}</td>
+                        {show8thControls && <td>{formatINR(result.projected.employerPensionContribution)}</td>}
                         {show8thControls && (
-                          <td data-label={t.col8th}>{formatINR(result.projected.employerPensionContribution)}</td>
-                        )}
-                        {show8thControls && (
-                          <td data-label={t.colChange} className="delta-pos">
+                          <td className="delta-pos">
                             {formatINR(
                               result.projected.employerPensionContribution -
                                 result.current.employerPensionContribution,
@@ -1192,14 +1415,12 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
                       </tr>
                       <tr className="row-nps-total">
                         <th scope="row">
-                          {t.rowTotalPensionDeposit} — {pensionSchemeShort} ({totalPctLabel})
+                          {lang === 'hi' ? `कुल जमा (${totalPctLabel})` : `Total Deposit (${totalPctLabel})`}
                         </th>
-                        <td data-label={t.col7th}>{formatINR(result.current.totalPensionDepositMonthly)}</td>
+                        <td>{formatINR(result.current.totalPensionDepositMonthly)}</td>
+                        {show8thControls && <td>{formatINR(result.projected.totalPensionDepositMonthly)}</td>}
                         {show8thControls && (
-                          <td data-label={t.col8th}>{formatINR(result.projected.totalPensionDepositMonthly)}</td>
-                        )}
-                        {show8thControls && (
-                          <td data-label={t.colChange} className="delta-pos">
+                          <td className="delta-pos">
                             {formatINR(
                               result.projected.totalPensionDepositMonthly -
                                 result.current.totalPensionDepositMonthly,
@@ -1267,7 +1488,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
             <strong>{formatINR(result.projected.netInHandMonthly)}</strong>
           </div>
           <div className="mobile-sticky-metric is-pos">
-            <span className="field-hint">Hike</span>
+            <span className="field-hint">{lang === 'hi' ? 'बढ़ोतरी' : 'Hike'}</span>
             <strong>{formatINR(result.netDiffMonthly, true)}</strong>
           </div>
         </div>

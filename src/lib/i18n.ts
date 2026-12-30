@@ -20,6 +20,16 @@ export interface Copy {
   hraModeSlab: string;
   hraModeCustomPct: string;
   hraFixedHint: string;
+  taBoxLabel: string;
+  taModeNone: string;
+  taModeFixed: string;
+  taModeAuto: string;
+  taNoneHint: string;
+  taFixedHint: string;
+  optionalDedLabel: string;
+  secEarnings: string;
+  secDeductions: string;
+  secRetirement: string;
   higherTpta: string;
   pensionScheme: string;
   daCurrent: string;
@@ -128,6 +138,16 @@ export const COPY: Record<Lang, Copy> = {
     hraModeSlab: 'City %',
     hraModeCustomPct: 'Custom %',
     hraFixedHint: 'Type your exact monthly HRA (e.g. 3000, 4000) — not % of salary',
+    taBoxLabel: 'Transport Allowance (TA)',
+    taModeNone: 'None / ₹0',
+    taModeFixed: 'Fixed ₹',
+    taModeAuto: 'TPTA Auto',
+    taNoneHint: 'TA is NOT added unless you select Fixed ₹ or TPTA Auto.',
+    taFixedHint: 'Enter your monthly TA in ₹ (kept fixed in 8th CPC unless scaled).',
+    optionalDedLabel: 'Other Optional Deductions (turn ON only if on your slip)',
+    secEarnings: 'Earnings',
+    secDeductions: 'Deductions',
+    secRetirement: 'Retirement Fund (Outside Slip)',
     higherTpta: 'Higher TPTA City (19 major cities)',
     pensionScheme: 'Pension Scheme',
     daCurrent: 'Current DA (%)',
@@ -234,6 +254,16 @@ export const COPY: Record<Lang, Copy> = {
     hraModeSlab: 'शहर %',
     hraModeCustomPct: 'कस्टम %',
     hraFixedHint: 'अपना असली मासिक HRA ₹ में लिखें (जैसे 3000, 4000) — यह % से नहीं निकाला जाता',
+    taBoxLabel: 'परिवहन भत्ता / TA',
+    taModeNone: 'नहीं / ₹0',
+    taModeFixed: 'सीधी राशि ₹',
+    taModeAuto: 'TPTA ऑटो',
+    taNoneHint: 'TA अपने-आप नहीं जोड़ा गया है — ज़रूरत हो तभी ऊपर चुनें।',
+    taFixedHint: 'अपना मासिक TA ₹ में लिखें (8th CPC में भी यही रहेगा जब तक बढ़ाया न जाए)।',
+    optionalDedLabel: 'अन्य वैकल्पिक कटौतियाँ (सिर्फ़ वही चुनें जो आपकी स्लिप में हों)',
+    secEarnings: 'कमाई (Earnings)',
+    secDeductions: 'कटौतियाँ (Deductions)',
+    secRetirement: 'रिटायरमेंट फ़ंड (स्लिप से अलग)',
     higherTpta: 'हायर TPTA शहर (19 प्रमुख शहर)',
     pensionScheme: 'पेंशन योजना',
     daCurrent: 'वर्तमान DA (%)',

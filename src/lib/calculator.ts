@@ -13,6 +13,8 @@ export interface CustomAllowanceItem {
   amount: number;
 }
 
+export type TaInputMode = 'none' | 'fixed' | 'tpta';
+
 export interface SalaryInput {
   level: string;                  // '1'..'18', '13A', or 'custom'
   cellIndex: number;              // 1-based cell index
@@ -21,6 +23,8 @@ export interface SalaryInput {
   cityClass: CityClass;
   customHraPercent?: number;      // used when cityClass === 'custom_percent'
   customHraAmount?: number;       // used when cityClass === 'custom_amount'
+  taInputMode?: TaInputMode;      // 'none' | 'fixed' | 'tpta' (optional for backward compat)
+  customTaAmount?: number;        // used when taInputMode === 'fixed'
   higherTptaCity: boolean;
   doubleTaPwd: boolean;
   taOptedOut?: boolean;
@@ -73,6 +77,7 @@ export interface SalaryBreakdown {
   hraIsFixed: boolean;
   taBase: number;
   taAmount: number;
+  taIsFixed?: boolean;
   otherAllowances: number;
   grossMonthly: number;
   grossAnnual: number;
@@ -296,17 +301,32 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     hraAmount = Math.max(rawHra, hraFloor);
   }
 
-  const taInfo = getBaseTaAmount(
-    numericLevel,
-    basicPay,
-    input.higherTptaCity,
-    input.doubleTaPwd,
-    input.staffCarFixedTa,
-    input.taOptedOut
-  );
-  const taAmount = taInfo.isFixed
-    ? taInfo.base
-    : Math.round(taInfo.base + taInfo.base * (daPercent / 100));
+  let taBase = 0;
+  let taAmount = 0;
+  let taIsFixed = false;
+  if (input.taInputMode === 'none') {
+    taBase = 0;
+    taAmount = 0;
+    taIsFixed = true;
+  } else if (input.taInputMode === 'fixed') {
+    taBase = Math.max(0, Math.round(input.customTaAmount ?? 0));
+    taAmount = taBase;
+    taIsFixed = true;
+  } else {
+    const taInfo = getBaseTaAmount(
+      numericLevel,
+      basicPay,
+      input.higherTptaCity,
+      input.doubleTaPwd,
+      input.staffCarFixedTa,
+      input.taOptedOut
+    );
+    taBase = taInfo.base;
+    taIsFixed = taInfo.isFixed;
+    taAmount = taInfo.isFixed
+      ? taInfo.base
+      : Math.round(taInfo.base + taInfo.base * (daPercent / 100));
+  }
 
   const otherAllowances = resolveOtherAllowances(input);
   const grossMonthly = basicPay + daAmount + hraAmount + taAmount + otherAllowances;
@@ -349,8 +369,9 @@ export function calculate7thCpc(input: SalaryInput): SalaryBreakdown {
     hraPercent,
     hraAmount,
     hraIsFixed,
-    taBase: taInfo.base,
+    taBase,
     taAmount,
+    taIsFixed,
     otherAllowances,
     grossMonthly,
     grossAnnual,
@@ -412,22 +433,37 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     hraAmount = Math.round(basicPay * (hraPercent / 100));
   }
 
-  const currentTaInfo = getBaseTaAmount(
-    numericLevel,
-    current.basicPay,
-    input.higherTptaCity,
-    input.doubleTaPwd,
-    input.staffCarFixedTa,
-    input.taOptedOut
-  );
-  const taBase = currentTaInfo.isFixed
-    ? currentTaInfo.base
-    : opts.taMode === 'SCALE_BY_FACTOR'
-      ? Math.round((currentTaInfo.base * factor) / 10) * 10
-      : currentTaInfo.base;
-  const taAmount = currentTaInfo.isFixed
-    ? taBase
-    : Math.round(taBase + taBase * (daPercent / 100));
+  let taBase = 0;
+  let taAmount = 0;
+  let taIsFixed = false;
+  if (input.taInputMode === 'none') {
+    taBase = 0;
+    taAmount = 0;
+    taIsFixed = true;
+  } else if (input.taInputMode === 'fixed') {
+    const fixedTa = Math.max(0, Math.round(input.customTaAmount ?? 0));
+    taBase = opts.taMode === 'SCALE_BY_FACTOR' ? Math.round(fixedTa * factor) : fixedTa;
+    taAmount = taBase;
+    taIsFixed = true;
+  } else {
+    const currentTaInfo = getBaseTaAmount(
+      numericLevel,
+      current.basicPay,
+      input.higherTptaCity,
+      input.doubleTaPwd,
+      input.staffCarFixedTa,
+      input.taOptedOut
+    );
+    taBase = currentTaInfo.isFixed
+      ? currentTaInfo.base
+      : opts.taMode === 'SCALE_BY_FACTOR'
+        ? Math.round((currentTaInfo.base * factor) / 10) * 10
+        : currentTaInfo.base;
+    taIsFixed = currentTaInfo.isFixed;
+    taAmount = currentTaInfo.isFixed
+      ? taBase
+      : Math.round(taBase + taBase * (daPercent / 100));
+  }
 
   const otherAllowances = opts.scaleOtherAllowances
     ? Math.round(current.otherAllowances * factor)
@@ -473,6 +509,7 @@ export function calculate8thCpc(input: SalaryInput, opts: EighthCpcOptions): Com
     hraIsFixed,
     taBase,
     taAmount,
+    taIsFixed,
     otherAllowances,
     grossMonthly,
     grossAnnual,
@@ -609,11 +646,18 @@ export const DEFAULT_EIGHTH_OPTIONS: EighthCpcOptions = {
   scaleOtherAllowances: false,
 };
 
-// Default UI profile starts in direct Fixed-₹ HRA mode (not % of salary)
+// Default UI profile starts clean & transparent:
+// Fixed-₹ HRA, TA OFF (₹0 until user adds it), CGHS/CGEGIS OFF until user toggles them ON
 export const INITIAL_UI_SALARY_INPUT: SalaryInput = {
   ...DEFAULT_SALARY_INPUT,
   cityClass: 'custom_amount',
   customHraAmount: 4000,
+  taInputMode: 'none',
+  customTaAmount: 0,
+  higherTptaCity: false,
+  taOptedOut: true,
+  includeCghs: false,
+  cgegisAmount: 0,
   customAllowances: [],
 };
 
