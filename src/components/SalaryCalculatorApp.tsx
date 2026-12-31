@@ -229,6 +229,10 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
           : input.cityClass === 'quarters'
             ? 'Quarters'
             : input.cityClass;
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${import.meta.env?.BASE_URL ?? '/'}`
+        : 'https://vetanmeter.sanjayverma828828.workers.dev/';
     const schemeLabel = input.pensionScheme === 'OPS_GPF' ? 'GPF' : input.pensionScheme;
     if (lang === 'hi') {
       const npsLine =
@@ -242,7 +246,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
         npsLine +
         `• 8th CPC अनुमान (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/माह नेट सैलरी\n` +
         `• अनुमानित बढ़ोतरी: ${formatINR(result.netDiffMonthly, true)}/माह (${formatPct(result.netDiffPct, true)})\n` +
-        `अपनी सैलरी चेक करें: https://sanjayv1992.github.io/vetanmeter/`
+        `अपनी सैलरी चेक करें: ${shareUrl}`
       );
     }
     const npsLineEn =
@@ -256,7 +260,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
       npsLineEn +
       `• 8th CPC Est. (${opts.projectedDaPercent}% DA): ${formatINR(result.projected.netInHandMonthly)}/mo net in-hand\n` +
       `• Estimated Hike: ${formatINR(result.netDiffMonthly, true)}/mo (${formatPct(result.netDiffPct, true)})\n` +
-      `Check yours at: https://sanjayv1992.github.io/vetanmeter/`
+      `Check yours at: ${shareUrl}`
     );
   };
 

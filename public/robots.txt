@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sanjayv1992.github.io/vetanmeter/sitemap-index.xml
+Sitemap: https://vetanmeter.sanjayverma828828.workers.dev/sitemap-index.xml
