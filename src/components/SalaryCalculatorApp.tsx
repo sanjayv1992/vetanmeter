@@ -232,7 +232,7 @@ export default function SalaryCalculatorApp({ initialMode = 'both' }: Props) {
     const shareUrl =
       typeof window !== 'undefined'
         ? `${window.location.origin}${import.meta.env?.BASE_URL ?? '/'}`
-        : 'https://vetanmeter.sanjayverma828828.workers.dev/';
+        : 'https://vetanmeter.sarkarikarmchari.workers.dev/';
     const schemeLabel = input.pensionScheme === 'OPS_GPF' ? 'GPF' : input.pensionScheme;
     if (lang === 'hi') {
       const npsLine =

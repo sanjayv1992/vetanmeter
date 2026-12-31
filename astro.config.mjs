@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 const basePath = process.env.BASE_PATH !== undefined ? process.env.BASE_PATH : '/vetanmeter';
 const siteUrl =
   process.env.SITE_URL ||
-  (basePath === '/' ? 'https://vetanmeter.sanjayverma828828.workers.dev' : 'https://sanjayv1992.github.io');
+  (basePath === '/' ? 'https://vetanmeter.sarkarikarmchari.workers.dev' : 'https://sanjayv1992.github.io');
 
 export default defineConfig({
   site: siteUrl,
